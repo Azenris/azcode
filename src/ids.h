@@ -1,10 +1,6 @@
 
 #pragma once
 
-// TODO:
-// BrokenBar
-// Backtick
-
 enum class TokenID
 {
 	Keyword,
@@ -51,6 +47,7 @@ enum class TokenID
 	Colon,
 	ColonAssign,
 	SemiColon,
+	Backtick,
 	NewLine,
 	EndOfFile,
 };

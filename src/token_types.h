@@ -315,6 +315,11 @@ constexpr TokenType TokenTypes[] =
 		.symbol = ";",
 	},
 	{
+		.id = TokenID::Backtick,
+		.name = "Backtick",
+		.symbol = "`",
+	},
+	{
 		.id = TokenID::NewLine,
 		.name = "NewLine",
 		.symbol = "\\n",

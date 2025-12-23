@@ -22,6 +22,43 @@ template <typename... T>
 	exit( resultCode );
 }
 
+[[nodiscard]] static Value run_calculation( Node *node, bool *valid )
+{
+	switch ( node->type )
+	{
+	case NodeID::Number:
+		return node->value;
+
+	case NodeID::Operation:
+		switch ( node->token->id )
+		{
+		case TokenID::Minus:				return run_calculation( node->left, valid )  - run_calculation( node->right, valid );
+		case TokenID::Plus:					return run_calculation( node->left, valid )  + run_calculation( node->right, valid );
+		case TokenID::Divide:				return run_calculation( node->left, valid )  / run_calculation( node->right, valid );
+		case TokenID::Asterisk:				return run_calculation( node->left, valid )  * run_calculation( node->right, valid );
+		case TokenID::Amp:					return run_calculation( node->left, valid )  & run_calculation( node->right, valid );
+		case TokenID::Pipe:					return run_calculation( node->left, valid )  | run_calculation( node->right, valid );
+		case TokenID::Hat:					return run_calculation( node->left, valid )  ^ run_calculation( node->right, valid );
+		case TokenID::Percent:				return run_calculation( node->left, valid )  % run_calculation( node->right, valid );
+		case TokenID::DoubleAssign:			return run_calculation( node->left, valid ) == run_calculation( node->right, valid );
+		case TokenID::ExclamationAssign:	return run_calculation( node->left, valid ) != run_calculation( node->right, valid );
+		case TokenID::GreaterThan:			return run_calculation( node->left, valid )  > run_calculation( node->right, valid );
+		case TokenID::GreaterOrEqual:		return run_calculation( node->left, valid ) >= run_calculation( node->right, valid );
+		case TokenID::LesserThan:			return run_calculation( node->left, valid )  < run_calculation( node->right, valid );
+		case TokenID::LesserOrEqual:		return run_calculation( node->left, valid ) <= run_calculation( node->right, valid );
+		default: break;
+		}
+		break;
+
+	default:
+		break;
+	}
+
+	*valid = false;
+
+	return 0;
+}
+
 // Forward Decl
 static Node *parser_parse( Parser *parser );
 static Node *parser_parse_identifier_assign( Parser *parser );
@@ -66,7 +103,7 @@ static void add_return_if_needed( Parser *parser, Node *node )
 	}
 }
 
-static i32 get_operator_precedence( TokenID tokenID )
+[[nodiscard]] static i32 get_operator_precedence( TokenID tokenID )
 {
 	switch ( tokenID )
 	{
@@ -678,7 +715,18 @@ static Node *parser_parse_number( Parser *parser )
 {
 	Token *token = parser_consume( parser, TokenID::Number );
 	Node *node = new_node( parser, NodeID::Number, token );
+	Node *nodeNum = node;
 	node = parser_parse_operator( parser, node );
+
+	// See if it can be computed now
+	bool valid = true;
+	Value value = run_calculation( node, &valid );
+	if ( valid )
+	{
+		node = nodeNum;
+		node->value = value;
+	}
+
 	return node;
 }
 
