@@ -10,6 +10,7 @@ desktop.ini
 
 obj
 bin
+build
 
 # vs cache data
 tools/debug/.vs/

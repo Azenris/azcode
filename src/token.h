@@ -68,6 +68,9 @@ struct std::formatter<Token>
 
 		case TokenID::EndOfFile:
 			return std::format_to( ctx.out(), "Token: EOF [line: {}]", token.line );
+
+		default:
+			break;
 		}
 
 		return std::format_to( ctx.out(), "Token: {} '{}' [line: {}]", tokenType->name, tokenType->symbol, token.line );

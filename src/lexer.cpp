@@ -1,25 +1,26 @@
 
 #include <filesystem>
+#include <format>
 
 #include "lexer.h"
 #include "enums.h"
 
 [[noreturn]] static void lexer_fatal( RESULT_CODE resultCode, const char *message )
 {
-	std::println( stderr, "[Lexer] {}", message );
+	con::println( stderr, "[Lexer] {}", message );
 	exit( resultCode );
 }
 
 [[noreturn]] static void lexer_fatal( RESULT_CODE resultCode, const std::string message )
 {
-	std::println( stderr, "[Lexer] {}", message );
+	con::println( stderr, "[Lexer] {}", message );
 	exit( resultCode );
 }
 
 template <typename... T>
 [[noreturn]] static void lexer_fatal( RESULT_CODE resultCode, std::format_string<T...> fmt, T&&... args )
 {
-	std::println( stderr, "[Lexer] {}", std::format( fmt, std::forward<T>( args )...) );
+	con::println( stderr, "[Lexer] {}", std::format( fmt, std::forward<T>( args )...) );
 	exit( resultCode );
 }
 
@@ -47,7 +48,7 @@ static void skip_whitespace( Lexer *lexer )
 	}
 }
 
-static bool is_digit( char c )
+[[nodiscard]] static bool is_digit( char c )
 {
 	switch ( c )
 	{
@@ -78,14 +79,14 @@ constexpr bool IdentiferCharLUT[ 123 ] =
      true,  true,  true,  true,  true,  true,  true,  true,  true,  true,  true,
 };
 
-static bool is_identifier_start( char c )
+[[nodiscard]] static bool is_identifier_start( char c )
 {
 	if ( c > 122 || is_digit( c ) )
 		return false;
 	return IdentiferCharLUT[ c ];
 }
 
-static bool is_identifier( char c )
+[[nodiscard]] static bool is_identifier( char c )
 {
 	if ( c > 122 )
 		return false;
@@ -487,7 +488,7 @@ static Token next_token( Lexer *lexer, Token *lastToken )
 							std::string data;
 
 							{
-								std::string filename = std::filesystem::path( lexer->filenames[ 0 ] ).parent_path().string() + "\\" + lexer->str;
+								std::string filename = ( std::filesystem::path( lexer->filenames[ 0 ] ).parent_path() / lexer->str ).string();
 
 								std::ifstream file( filename );
 

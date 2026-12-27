@@ -13,6 +13,7 @@
 	#include <sys/socket.h>
 	#include <arpa/inet.h>
 	#include <netdb.h>
+	#include <poll.h>
 	#include <unistd.h>
 #endif
 
@@ -124,26 +125,30 @@ bool netsockname( SOCKET sock, char name[ MAX_SOCKET_NAME ] )
 
 i32 netbind( SOCKET sock, u16 port, i32 maxQueue )
 {
-	SOCKADDR_IN addr = {};
+	struct sockaddr_in addr = {};
 	addr.sin_port = htons( port );
 	addr.sin_family = PF_INET;
 	addr.sin_addr.s_addr = INADDR_ANY;
-	bind( sock, (SOCKADDR *)&addr, sizeof( addr ) );
+	bind( sock, (struct sockaddr *)&addr, sizeof( addr ) );
 	listen( sock, maxQueue );
 	return 0;
 }
 
 SOCKET netlisten( SOCKET sock )
 {
+	#ifdef _WIN32
 	WSAPOLLFD fds =
 	{
 		.fd = sock,
 		.events = POLLIN,
 	};
-
-	#ifdef _WIN32
 		i32 ret = WSAPoll( &fds, 1, 1000 );
 	#else
+	struct pollfd fds =
+	{
+		.fd = sock,
+		.events = POLLIN,
+	};
 		i32 ret = poll( &fds, 1, 1000 );
 	#endif
 
@@ -158,11 +163,15 @@ SOCKET netlisten( SOCKET sock )
 
 i32 netconnect( SOCKET sock, const char *hostname, u16 port )
 {
-	SOCKADDR_IN addr = {};
+	struct sockaddr_in addr = {};
 	addr.sin_port = htons( port );
 	addr.sin_family = PF_INET;
+	#ifdef _WIN32
 	InetPton( AF_INET, hostname, &addr.sin_addr.s_addr );
-	return connect( sock, (SOCKADDR *)&addr, sizeof( addr ) );
+	#else
+	inet_pton( AF_INET, hostname, &addr.sin_addr.s_addr );
+	#endif
+	return connect( sock, (struct sockaddr *)&addr, sizeof( addr ) );
 }
 
 i32 netsend( SOCKET sock, const char *data, i32 bytes )

@@ -3,7 +3,7 @@
 
 #include <string>
 #include <vector>
-#include <print>
+#include "console.h"
 
 struct Lexer
 {

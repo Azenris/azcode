@@ -7,5 +7,5 @@ struct EnumType
 	Value value;
 };
 
-const EnumType *get_enum( const char *name );
-const EnumType *get_enum( const std::string &name );
+[[nodiscard]] const EnumType *get_enum( const char *name );
+[[nodiscard]] const EnumType *get_enum( const std::string &name );

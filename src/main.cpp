@@ -3,8 +3,8 @@
 #include <fstream>
 #include <string>
 #include <cassert>
-#include <print>
 
+#include "console.h"
 #include "types.h"
 #include "value.h"
 #include "token.h"
@@ -17,7 +17,7 @@ i32 main( i32 argc, char *argv[] )
 {
 	if ( argc < 2 )
 	{
-		std::println( stderr, "Missing file to run." );
+		con::println( stderr, "Missing file to run." );
 		return RESULT_CODE_NO_FILE_INPUT_TO_PROCESS;
 	}
 
@@ -29,7 +29,7 @@ i32 main( i32 argc, char *argv[] )
 
 		if ( !file.is_open() )
 		{
-			std::println( stderr, "Unable to open file: {}", filename );
+			con::println( stderr, "Unable to open file: {}", filename );
 			return RESULT_CODE_FAILED_TO_OPEN_INPUT_FILE;
 		}
 
@@ -51,7 +51,7 @@ i32 main( i32 argc, char *argv[] )
 	interpreter.cleanup();
 
 	if ( ret != 0 )
-		std::println( stderr, "ReturnCode ( {} ).", ret );
+		con::println( stderr, "ReturnCode ( {} ).", ret );
 
 	return ret;
 }

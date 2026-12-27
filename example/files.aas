@@ -8,13 +8,16 @@ assert os.exists( filename )
 println "Opened file %0", file
 
 // write and read test
-text = "Testing!"
+text = "Testing!
+Second line"
 os.write( file, text )
 os.close( file )
 
-os.open( file )
+file = os.open( filename )
 valueRead = os.read( file )
-assert valueRead == text
+assert valueRead == "Testing!"
+valueRead = os.read( file )
+assert valueRead == "Second line"
 os.close( file )
 
 // open, read the whole file, and close

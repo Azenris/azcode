@@ -1,24 +1,25 @@
 
 #include <iostream>
+#include <format>
 
 #include "parser.h"
 
 [[noreturn]] static void parser_fatal( RESULT_CODE resultCode, const char *message )
 {
-	std::println( stderr, "[Parser] {}", message );
+	con::println( stderr, "[Parser] {}", message );
 	exit( resultCode );
 }
 
 [[noreturn]] static void parser_fatal( RESULT_CODE resultCode, const std::string message )
 {
-	std::println( stderr, "[Parser] {}", message );
+	con::println( stderr, "[Parser] {}", message );
 	exit( resultCode );
 }
 
 template <typename... T>
 [[noreturn]] static void parser_fatal( RESULT_CODE resultCode, std::format_string<T...> fmt, T&&... args )
 {
-	std::println( stderr, "[Parser] {}", std::format( fmt, std::forward<T>( args )...) );
+	con::println( stderr, "[Parser] {}", std::format( fmt, std::forward<T>( args )...) );
 	exit( resultCode );
 }
 
@@ -185,6 +186,8 @@ static Node *parser_parse_operator( Parser *parser, Node *node )
 				node = op;
 			}
 		}
+		break;
+	default:
 		break;
 	}
 
@@ -612,8 +615,6 @@ static Node *parse_parse_dot_access( Parser *parser, Node *node )
 
 static Node *parser_parse_identifier_use( Parser *parser, Node *node )
 {
-	node = parse_parse_dot_access( parser, node );
-
 	switch ( parser->token->id )
 	{
 	case TokenID::Assign:
@@ -959,6 +960,7 @@ static Node *parser_parse_period( Parser *parser )
 	Token *token = parser_consume( parser, TokenID::Period );
 	if ( parser->token->id == TokenID::Identifier )
 	{
+		// local variables
 		Node *identiferNode;
 		Node *node = parser_parse_identifier( parser, &identiferNode );
 		identiferNode->scope = -1;
@@ -1091,7 +1093,7 @@ void Parser::run( std::vector<Token> tokensIn )
 		std::format_to( std::back_inserter( tokensStr ), "[Tokens]\n" );
 		for ( Token &t : tokens )
 			std::format_to( std::back_inserter( tokensStr ), " {}\n", t );
-		std::println( "{}", tokensStr );
+		con::println( "{}", tokensStr );
 	}
 
 	Node *node;

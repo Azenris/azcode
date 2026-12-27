@@ -1,45 +1,48 @@
 
 #include <iostream>
 #include <algorithm>
+#include <cerrno>
+#include <climits>
+#include <cstdlib>
 
 #include "value.h"
 #include "interpreter.h"
 
 [[noreturn]] static void value_fatal( RESULT_CODE resultCode, const char *message )
 {
-	std::println( stderr, "[Value] {}", message );
+	con::println( stderr, "[Value] {}", message );
 	exit( resultCode );
 }
 
 [[noreturn]] static void value_fatal( RESULT_CODE resultCode, const std::string message )
 {
-	std::println( stderr, "[Value] {}", message );
+	con::println( stderr, "[Value] {}", message );
 	exit( resultCode );
 }
 
 template <typename... T>
 [[noreturn]] static void value_fatal( RESULT_CODE resultCode, std::format_string<T...> fmt, T&&... args )
 {
-	std::println( stderr, "[Value] {}", std::format( fmt, std::forward<T>( args )...) );
+	con::println( stderr, "[Value] {}", std::format( fmt, std::forward<T>( args )...) );
 	exit( resultCode );
 }
 
 [[noreturn]] static void value_fatal( RESULT_CODE resultCode, struct Interpreter *interpreter, Node *node, const char *message )
 {
-	std::println( stderr, "[Value] {} {}", message, interpreter->fail_at( node ) );
+	con::println( stderr, "[Value] {} {}", message, interpreter->fail_at( node ) );
 	exit( resultCode );
 }
 
 [[noreturn]] static void value_fatal( RESULT_CODE resultCode, struct Interpreter *interpreter, Node *node, const std::string message )
 {
-	std::println( stderr, "[Value] {} {}", message, interpreter->fail_at( node ) );
+	con::println( stderr, "[Value] {} {}", message, interpreter->fail_at( node ) );
 	exit( resultCode );
 }
 
 template <typename... T>
 [[noreturn]] static void value_fatal( RESULT_CODE resultCode, struct Interpreter *interpreter, Node *node, std::format_string<T...> fmt, T&&... args )
 {
-	std::println( stderr, "[Value] {} {}", std::format( fmt, std::forward<T>( args )...), interpreter->fail_at( node ) );
+	con::println( stderr, "[Value] {} {}", std::format( fmt, std::forward<T>( args )...), interpreter->fail_at( node ) );
 	exit( resultCode );
 }
 
@@ -218,6 +221,9 @@ i32 Value::get_as_i32( Interpreter *interpreter, Node *node )
 
 	case ValueType::File:
 		return file && file->is_open();
+
+	default:
+		break;
 	}
 
 	value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, interpreter, node, "Cannot convert from {} to i32.", *this );
@@ -248,6 +254,9 @@ i64 Value::get_as_i64( Interpreter *interpreter, Node *node )
 
 	case ValueType::File:
 		return file && file->is_open();
+
+	default:
+		break;
 	}
 
 	value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, interpreter, node, "Cannot convert from {} to i64.", *this );
@@ -263,6 +272,7 @@ std::string Value::get_as_string( Interpreter *interpreter, Node *node )
 	case ValueType::StringLiteral: return valueString;
 	case ValueType::Reference: return valueRef->get_as_string( interpreter, node );
 	case ValueType::File: return valueString;
+	default: break;
 	}
 
 	value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, interpreter, node, "Cannot convert from {} to string.", *this );
@@ -285,6 +295,7 @@ i64 Value::count() const
 	case ValueType::Reference: return valueRef->count();
 	case ValueType::File: return 0;
 	case ValueType::Command: return 0;
+	default: break;
 	}
 	return 0;
 }
@@ -812,8 +823,6 @@ ToIntResult to_int( u32 *value, char const *str, char **endOut, i32 base )
 		return result;
 	if ( v > UINT32_MAX )
 		return ToIntResult::Overflow;
-	if ( v < 0 )
-		return ToIntResult::Underflow;
 	*value = static_cast<u32>( v );
 	return ToIntResult::Success;
 }
@@ -822,14 +831,14 @@ ToIntResult to_int( i64 *value, char const *str, char **endOut, i32 base )
 {
 	char *end;
 	errno = 0;
-	i64 l = strtol( str, &end, base );
+	i64 l = std::strtoll( str, &end, base );
 	if ( endOut )
 		*endOut = end;
-	if ( ( errno == ERANGE && l == LONG_MAX ) || l > INT_MAX )
+	if ( errno == ERANGE && l == LLONG_MAX )
 		return ToIntResult::Overflow;
-	if ( ( errno == ERANGE && l == LONG_MIN ) || l < INT_MIN )
+	if ( errno == ERANGE && l == LLONG_MIN )
 		return ToIntResult::Underflow;
-	if ( *str == '\0' )
+	if ( end == str )
 		return ToIntResult::Failed;
 	*value = l;
 	return ToIntResult::Success;
@@ -839,14 +848,14 @@ ToIntResult to_int( u64 *value, char const *str, char **endOut, i32 base )
 {
 	char *end;
 	errno = 0;
-	u64 l = strtoul( str, &end, base );
+	if ( *str == '-' )
+		return ToIntResult::Underflow;
+	u64 l = std::strtoull( str, &end, base );
 	if ( endOut )
 		*endOut = end;
-	if ( ( errno == ERANGE && l == LONG_MAX ) || l > INT_MAX )
+	if ( errno == ERANGE && l == ULLONG_MAX )
 		return ToIntResult::Overflow;
-	if ( ( errno == ERANGE && l == LONG_MIN ) || l < INT_MIN )
-		return ToIntResult::Underflow;
-	if ( *str == '\0' )
+	if ( end == str )
 		return ToIntResult::Failed;
 	*value = l;
 	return ToIntResult::Success;

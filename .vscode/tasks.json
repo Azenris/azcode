@@ -1,0 +1,155 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "CMake: Configure Debug",
+			"type": "shell",
+			"command": "cmake",
+			"args": [
+				"--preset",
+				"debug"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Build Debug",
+			"type": "shell",
+			"command": "cmake",
+			"args": [
+				"--build",
+				"--preset",
+				"debug",
+				"--parallel"
+			],
+			"dependsOn": "CMake: Configure Debug",
+			"dependsOrder": "sequence",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Configure Release",
+			"type": "shell",
+			"command": "cmake",
+			"args": [
+				"--preset",
+				"release"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Build Release",
+			"type": "shell",
+			"command": "cmake",
+			"args": [
+				"--build",
+				"--preset",
+				"release",
+				"--parallel"
+			],
+			"dependsOn": "CMake: Configure Release",
+			"dependsOrder": "sequence",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Test Debug",
+			"type": "shell",
+			"command": "ctest",
+			"args": [
+				"--preset",
+				"debug"
+			],
+			"dependsOn": "CMake: Build Debug",
+			"dependsOrder": "sequence",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Test Release",
+			"type": "shell",
+			"command": "ctest",
+			"args": [
+				"--preset",
+				"release"
+			],
+			"dependsOn": "CMake: Build Release",
+			"dependsOrder": "sequence",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Configure Linux Debug",
+			"type": "shell",
+			"command": "cmake",
+			"args": ["--preset", "linux-debug"],
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Build Linux Debug",
+			"type": "shell",
+			"command": "cmake",
+			"args": ["--build", "--preset", "linux-debug", "--parallel"],
+			"dependsOn": "CMake: Configure Linux Debug",
+			"dependsOrder": "sequence",
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Configure Linux Release",
+			"type": "shell",
+			"command": "cmake",
+			"args": ["--preset", "linux-release"],
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Build Linux Release",
+			"type": "shell",
+			"command": "cmake",
+			"args": ["--build", "--preset", "linux-release", "--parallel"],
+			"dependsOn": "CMake: Configure Linux Release",
+			"dependsOrder": "sequence",
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Test Linux Debug",
+			"type": "shell",
+			"command": "ctest",
+			"args": ["--preset", "linux-debug"],
+			"dependsOn": "CMake: Build Linux Debug",
+			"dependsOrder": "sequence",
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": []
+		},
+		{
+			"label": "CMake: Test Linux Release",
+			"type": "shell",
+			"command": "ctest",
+			"args": ["--preset", "linux-release"],
+			"dependsOn": "CMake: Build Linux Release",
+			"dependsOrder": "sequence",
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": []
+		}
+	]
+}

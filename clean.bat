@@ -1,4 +1,8 @@
-@echo OFF
-cls
-rd /S /Q "obj" 2> nul
-rd /S /Q "bin" 2> nul
+@echo off
+setlocal
+
+pushd "%~dp0"
+bash clean.sh
+set "RESULT=%ERRORLEVEL%"
+popd
+exit /b %RESULT%

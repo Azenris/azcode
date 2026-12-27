@@ -5,8 +5,11 @@
 #include <string>
 #include <unordered_map>
 #include <iosfwd>
-#include <print>
+#include <fstream>
+#include <memory>
+#include <type_traits>
 
+#include "console.h"
 #include "ids.h"
 #include "result_code.h"
 #include "token_types.h"
@@ -146,43 +149,43 @@ struct Value
 	}
 
 	Value & operator = ( const Value &rhs );
-	Value operator [] ( i64 index );
+	[[nodiscard]] Value operator [] ( i64 index );
 
 	void update_parent( Value *parent );
-	bool get_as_bool( Interpreter *interpreter, Node *node );
-	i32 get_as_i32( Interpreter *interpreter, Node *node );
-	i64 get_as_i64( Interpreter *interpreter, Node *node );
-	std::string get_as_string( Interpreter *interpreter, Node *node );
-	i64 count() const;
+	[[nodiscard]] bool get_as_bool( Interpreter *interpreter, Node *node );
+	[[nodiscard]] i32 get_as_i32( Interpreter *interpreter, Node *node );
+	[[nodiscard]] i64 get_as_i64( Interpreter *interpreter, Node *node );
+	[[nodiscard]] std::string get_as_string( Interpreter *interpreter, Node *node );
+	[[nodiscard]] i64 count() const;
 	void clear();
-	Value &deref();
-	const Value &deref() const;
+	[[nodiscard]] Value &deref();
+	[[nodiscard]] const Value &deref() const;
 	void unfold();
 };
 
-bool operator == ( const Value &lhs, const Value &rhs );
-bool operator != ( const Value &lhs, const Value &rhs );
+[[nodiscard]] bool operator == ( const Value &lhs, const Value &rhs );
+[[nodiscard]] bool operator != ( const Value &lhs, const Value &rhs );
 
-bool operator < ( const Value &lhs, const Value &rhs );
-bool operator > ( const Value &lhs, const Value &rhs );
-bool operator <= ( const Value &lhs, const Value &rhs );
-bool operator >= ( const Value &lhs, const Value &rhs );
+[[nodiscard]] bool operator < ( const Value &lhs, const Value &rhs );
+[[nodiscard]] bool operator > ( const Value &lhs, const Value &rhs );
+[[nodiscard]] bool operator <= ( const Value &lhs, const Value &rhs );
+[[nodiscard]] bool operator >= ( const Value &lhs, const Value &rhs );
 
-Value operator - ( const Value &lhs, const Value &rhs );
+[[nodiscard]] Value operator - ( const Value &lhs, const Value &rhs );
 Value & operator -= ( Value &lhs, const Value &rhs );
-Value operator + ( const Value &lhs, const Value &rhs );
+[[nodiscard]] Value operator + ( const Value &lhs, const Value &rhs );
 Value & operator += ( Value &lhs, const Value &rhs );
-Value operator / ( const Value &lhs, const Value &rhs );
+[[nodiscard]] Value operator / ( const Value &lhs, const Value &rhs );
 Value & operator /= ( Value &lhs, const Value &rhs );
-Value operator * ( const Value &lhs, const Value &rhs );
+[[nodiscard]] Value operator * ( const Value &lhs, const Value &rhs );
 Value & operator *= ( Value &lhs, const Value &rhs );
-Value operator & ( const Value &lhs, const Value &rhs );
+[[nodiscard]] Value operator & ( const Value &lhs, const Value &rhs );
 Value & operator &= ( Value &lhs, const Value &rhs );
-Value operator | ( const Value &lhs, const Value &rhs );
+[[nodiscard]] Value operator | ( const Value &lhs, const Value &rhs );
 Value & operator |= ( Value &lhs, const Value &rhs );
-Value operator ^ ( const Value &lhs, const Value &rhs );
+[[nodiscard]] Value operator ^ ( const Value &lhs, const Value &rhs );
 Value & operator ^= ( Value &lhs, const Value &rhs );
-Value operator % ( const Value &lhs, const Value &rhs );
+[[nodiscard]] Value operator % ( const Value &lhs, const Value &rhs );
 Value & operator %= ( Value &lhs, const Value &rhs );
 
 enum ToIntResult
@@ -193,10 +196,10 @@ enum ToIntResult
 	Underflow,
 };
 
-ToIntResult to_int( i32 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
-ToIntResult to_int( u32 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
-ToIntResult to_int( i64 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
-ToIntResult to_int( u64 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
+[[nodiscard]] ToIntResult to_int( i32 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
+[[nodiscard]] ToIntResult to_int( u32 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
+[[nodiscard]] ToIntResult to_int( i64 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
+[[nodiscard]] ToIntResult to_int( u64 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
 
 // --------------------------------------------------------------------
 

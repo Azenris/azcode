@@ -8,8 +8,8 @@ struct KeywordType
 	const char *identifier;
 };
 
-const KeywordType *get_keyword( const char *keyword );
-const KeywordType *get_keyword( const std::string &keyword );
+[[nodiscard]] const KeywordType *get_keyword( const char *keyword );
+[[nodiscard]] const KeywordType *get_keyword( const std::string &keyword );
 
 constexpr KeywordType Keywords[] =
 {

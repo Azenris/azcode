@@ -117,12 +117,14 @@ Value BuiltInNode_Struct_OS_Read( Interpreter *interpreter, Value &self, Node *a
 	Value &value = interpreter->run( arg ).deref();
 	if ( value.type != ValueType::File )
 		interpreter->fatal( RESULT_CODE_VALUE_NOT_A_FILE, args, "read called on a value that is not a file." );
-	// TODO : 
-	// what should read be done in
-	// bytes
-	// lines
-	// custom delim?
-	return 0;
+	if ( !value.file || !value.file->is_open() )
+		return nullptr;
+	std::string line;
+	if ( !std::getline( *value.file, line ) )
+		return std::string();
+	if ( !line.empty() && line.back() == '\r' )
+		line.pop_back();
+	return line;
 }
 
 Value BuiltInNode_Struct_OS_ReadFile( Interpreter *interpreter, Value &self, Node *args )
@@ -130,7 +132,7 @@ Value BuiltInNode_Struct_OS_ReadFile( Interpreter *interpreter, Value &self, Nod
 	(void)self;
 	interpreter->expect_arg( "read_file", args, 1 );
 	Arg arg = &args->children[ 0 ];
-	std::fstream file( interpreter->run( arg ).get_as_string( interpreter, arg ), std::ios_base::in | std::ios_base::binary );
+	std::fstream file( interpreter->run( arg ).get_as_string( interpreter, arg ), std::ios_base::in );
 	if ( !file.is_open() )
 		return nullptr;
 	std::string ret = std::string( ( std::istreambuf_iterator<char>( file ) ), std::istreambuf_iterator<char>() );

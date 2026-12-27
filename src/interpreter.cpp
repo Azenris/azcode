@@ -710,10 +710,10 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::While:
 		{
-			scope_push();
-
 			if ( run( node->left ).get_as_bool( this, node->left ) )
 			{
+				scope_push();
+
 				Value &idx = get_or_create_value( "lidx" );
 				Value ret;
 				bool flagBreak;
@@ -904,18 +904,19 @@ Value &Interpreter::get_or_create_value( Node *node )
 		}
 	}
 
-	if ( value )
+	// TODO : what is lastValue for... what is this doing. is it deep copying structs?
+	Value *lastValue = value;
+	for ( auto &child : node->children )
 	{
-		Value *lastValue = value;
-		for ( auto &child : node->children )
-		{
-			value = &value->deref().map[ child->value.valueString ];
-			if ( value->type == ValueType::Undefined )
-				*value = Value( ValueType::Struct );
-			value->scope = SCOPE_STRUCT;
-			lastValue = value;
-		}
+		value = &value->deref().map[ child->value.valueString ];
+		if ( value->type == ValueType::Undefined )
+			*value = Value( ValueType::Struct );
+		value->scope = SCOPE_STRUCT;
+		lastValue = value;
 	}
+
+	if ( value == nullptr )
+		fatal( RESULT_CODE_PRINT_FORMAT_UNEXPECTED, node, "Value failed to create." );
 
 	return *value;
 }

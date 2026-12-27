@@ -1,0 +1,59 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "azcode: Debug (Windows)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Windows/debug/bin/azcode.exe",
+      "args": ["${workspaceFolder}/example/files.aas"],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "CMake: Build Debug",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "azcode: Release (Windows)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Windows/release/bin/azcode.exe",
+      "args": ["${workspaceFolder}/example/files.aas"],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "CMake: Build Release",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "azcode: Debug (Linux)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Linux/gcc14/debug/bin/azcode",
+      "args": ["${workspaceFolder}/example/files.aas"],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "CMake: Build Linux Debug",
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
+      "name": "azcode: Release (Linux)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Linux/gcc14/release/bin/azcode",
+      "args": ["${workspaceFolder}/example/files.aas"],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "CMake: Build Linux Release",
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    }
+  ]
+}
