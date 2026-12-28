@@ -1,0 +1,35 @@
+{
+  "name": "azcode",
+  "displayName": "azcode Language Support",
+  "description": "Syntax highlighting and language configuration for azcode (.azc) files.",
+  "version": "0.0.1",
+  "publisher": "azcode",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "azcode",
+        "aliases": [
+          "azcode",
+          "azc"
+        ],
+        "extensions": [
+          ".azc"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "azcode",
+        "scopeName": "source.azcode",
+        "path": "./syntaxes/azcode.tmLanguage.json"
+      }
+    ]
+  }
+}

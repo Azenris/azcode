@@ -101,6 +101,7 @@ static bool fold_constants( Node *node )
 	if ( node->type == NodeID::Operation && leftConstant && rightConstant )
 	{
 		bool valid = true;
+
 		Value value = run_calculation( node, &valid );
 
 		if ( valid )

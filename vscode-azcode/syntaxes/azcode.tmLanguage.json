@@ -1,0 +1,158 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "azcode",
+  "scopeName": "source.azcode",
+  "patterns": [
+    {
+      "include": "#include-directive"
+    },
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#enums"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#booleans"
+    },
+    {
+      "include": "#builtin-variables"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#punctuation"
+    },
+    {
+      "include": "#function-call"
+    }
+  ],
+  "repository": {
+    "include-directive": {
+      "match": "(#include)\\s+(\"[^\"\\r\\n]*\")",
+      "captures": {
+        "1": {
+          "name": "keyword.control.directive.include.azcode"
+        },
+        "2": {
+          "name": "string.quoted.double.include.azcode"
+        }
+      }
+    },
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.azcode",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.azcode",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "patterns": [
+            {
+              "include": "#comments"
+            }
+          ]
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.azcode",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.azcode",
+          "match": "\\\\."
+        },
+        {
+          "name": "constant.other.placeholder.azcode",
+          "match": "%(?:[0-9]+|%)"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.azcode",
+          "match": "\\b0[xX][0-9a-fA-F]+\\b"
+        },
+        {
+          "name": "constant.numeric.binary.azcode",
+          "match": "\\b0[bB][01]+\\b"
+        },
+        {
+          "name": "constant.numeric.octal.azcode",
+          "match": "\\b0[0-7]+\\b"
+        },
+        {
+          "name": "constant.numeric.decimal.azcode",
+          "match": "\\b(?:0|[1-9][0-9]*)\\b"
+        }
+      ]
+    },
+    "enums": {
+      "name": "constant.language.enum.azcode",
+      "match": "\\b(?:INVALID_SOCKET|FILE_MODE_(?:APP|BINARY|IN|OUT|TRUNC|ATE|NOREPLACE))\\b"
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.import.azcode",
+          "match": "\\bimport\\b"
+        },
+        {
+          "name": "keyword.control.flow.azcode",
+          "match": "\\b(?:if|else|for|while|break|continue|return|exit)\\b"
+        },
+        {
+          "name": "support.function.builtin.azcode",
+          "match": "\\b(?:print|println|assert)\\b"
+        }
+      ]
+    },
+    "booleans": {
+      "name": "constant.language.boolean.azcode",
+      "match": "\\b(?:true|false)\\b"
+    },
+    "builtin-variables": {
+      "name": "variable.language.azcode",
+      "match": "\\b(?:self|parent|lidx)\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.azcode",
+      "match": "\\.\\.|:=|==|!=|>=|<=|&&|\\|\\||\\+=|-=|\\*=|/=|~=|&=|\\|=|\\^=|%=|[-+*/~&|^%!<>=]"
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.section.brackets.azcode",
+          "match": "[\\[\\]{}()]"
+        },
+        {
+          "name": "punctuation.separator.azcode",
+          "match": "[,;:]"
+        },
+        {
+          "name": "punctuation.accessor.azcode",
+          "match": "\\."
+        }
+      ]
+    },
+    "function-call": {
+      "name": "entity.name.function.azcode",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+    }
+  }
+}
