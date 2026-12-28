@@ -1,6 +1,11 @@
 
 #pragma once
 
+#include "value.h"
+
+struct Interpreter;
+struct Node;
+
 Value BuiltInNode_Struct_OS_MkDir( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_Rm( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_Open( Interpreter *interpreter, Value &self, Node *args );

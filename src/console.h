@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <cstdio>
@@ -18,19 +17,19 @@ namespace con
 	template <typename... Args>
 	void print( std::format_string<Args...> format, Args&&... args )
 	{
-		print( stdout, format, std::forward<Args>( args )... );
+		con::print( stdout, format, std::forward<Args>( args )... );
 	}
 
 	template <typename... Args>
 	void println( std::FILE *stream, std::format_string<Args...> format, Args&&... args )
 	{
-		print( stream, format, std::forward<Args>( args )... );
+		con::print( stream, format, std::forward<Args>( args )... );
 		std::fputc( '\n', stream );
 	}
 
 	template <typename... Args>
 	void println( std::format_string<Args...> format, Args&&... args )
 	{
-		println( stdout, format, std::forward<Args>( args )... );
+		con::println( stdout, format, std::forward<Args>( args )... );
 	}
 }

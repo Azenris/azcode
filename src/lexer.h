@@ -3,6 +3,8 @@
 
 #include <string>
 #include <vector>
+
+#include "types.h"
 #include "console.h"
 
 struct Lexer

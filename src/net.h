@@ -1,6 +1,9 @@
 
 #pragma once
 
+#include "types.h"
+#include "value.h"
+
 #ifdef _WIN32
 	#ifdef _WIN64
 		#define SOCKET u64
@@ -43,6 +46,9 @@ SOCKET netlisten( SOCKET sock );
 i32 netconnect( SOCKET sock, const char *hostname, u16 port );
 i32 netsend( SOCKET sock, const char *data, i32 bytes );
 i32 netrecv( SOCKET sock, char data[ MAX_PACKET_SIZE ] );
+
+struct Interpreter;
+struct Node;
 
 Value BuiltInNode_Struct_NET_Init( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_NET_Quit( Interpreter *interpreter, Value &self, Node *args );

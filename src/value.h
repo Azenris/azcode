@@ -9,6 +9,7 @@
 #include <memory>
 #include <type_traits>
 
+#include "types.h"
 #include "console.h"
 #include "ids.h"
 #include "result_code.h"
@@ -230,6 +231,7 @@ struct std::formatter<ValueType>
 		case ValueType::Reference: name = "Reference"; break;
 		case ValueType::File: name = "File"; break;
 		case ValueType::Command: name = "Command"; break;
+		default: name = "Unhandled ValueType"; break;
 		}
 
 		return std::format_to( ctx.out(), "{}", name );

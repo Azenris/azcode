@@ -68,6 +68,8 @@ static Node *parser_parse_identifier( Parser *parser, Node **identiferNode = nul
 static Node *new_node( Parser *parser, NodeID type, Token *token )
 {
 	Node *node = new Node;
+	if ( !node )
+		parser_fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new nodes. ( {} )", *token );
 	node->type = type;
 	node->token = token;
 	node->value = token ? token->value : nullptr;
@@ -122,6 +124,7 @@ static void add_return_if_needed( Parser *parser, Node *node )
 	case TokenID::GreaterOrEqual: return 5;
 	case TokenID::LesserThan: return 5;
 	case TokenID::LesserOrEqual: return 5;
+	default: break;
 	}
 
 	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected operator precendence token( {} ).", tokenID );
@@ -187,6 +190,7 @@ static Node *parser_parse_operator( Parser *parser, Node *node )
 			}
 		}
 		break;
+
 	default:
 		break;
 	}
@@ -507,6 +511,9 @@ static Node *parser_parse_keyword( Parser *parser )
 				parser_consume( parser, TokenID::ParenClose );
 			return node;
 		}
+
+	default:
+		break;
 	}
 
 	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected keyword token( {} ).", *parser->token );
@@ -572,6 +579,9 @@ static Node *parser_parse_identifier_assign( Parser *parser )
 			return declFunc;
 		}
 		break;
+
+	default:
+		break;
 	}
 
 	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Assign expected. Instead of token( {} ).", *parser->token );
@@ -615,6 +625,8 @@ static Node *parse_parse_dot_access( Parser *parser, Node *node )
 
 static Node *parser_parse_identifier_use( Parser *parser, Node *node )
 {
+	node = parse_parse_dot_access( parser, node );
+
 	switch ( parser->token->id )
 	{
 	case TokenID::Assign:
@@ -684,6 +696,9 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node )
 			op->right = parser_parse( parser );
 			node = op;
 		}
+		break;
+
+	default:
 		break;
 	}
 
@@ -1049,6 +1064,7 @@ static Node *parser_parse( Parser *parser )
 	case TokenID::SemiColon: return parser_parse_semicolon( parser );
 	case TokenID::NewLine: return parser_parse_newline( parser );
 	case TokenID::EndOfFile: return parser_parse_endoffile( parser );
+	default: break;
 	}
 
 	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected parse token( {} ).", *parser->token );
@@ -1074,6 +1090,7 @@ static Node *parser_parse_top( Parser *parser )
 	case TokenID::BraceClose: return parser_parse_braceclose( parser );
 	case TokenID::NewLine: return parser_parse_newline( parser );
 	case TokenID::EndOfFile: return parser_parse_endoffile( parser );
+	default: break;
 	}
 
 	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected parse token( {} ).", *parser->token );

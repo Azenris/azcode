@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "net.h"
+#include "interpreter.h"
 
 #undef SOCKET
 #undef INVALID_SOCKET

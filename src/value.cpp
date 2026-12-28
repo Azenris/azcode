@@ -112,6 +112,9 @@ Value::Value( ValueType type )
 		map[ "count" ] = BuiltInNode_Array_Count;
 		map[ "sort" ] = BuiltInNode_Array_Sort;
 		break;
+
+	default:
+		break;
 	}
 }
 
@@ -133,6 +136,7 @@ Value & Value::operator = ( const Value &rhs )
 	case ValueType::Reference: l.valueRef = r.valueRef; break;
 	case ValueType::File: break;
 	case ValueType::Command: l.keywordID = r.keywordID; break;
+	default: break;
 	}
 
 	l.file = r.file;
@@ -191,6 +195,7 @@ bool Value::get_as_bool( Interpreter *interpreter, Node *node )
 	case ValueType::Reference: return valueRef->get_as_bool( interpreter, node );
 	case ValueType::File: return file && file->is_open();
 	case ValueType::Command: return false;
+	default: break;
 	}
 
 	value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, interpreter, node, "Cannot convert from {} to bool.", *this );
@@ -321,6 +326,22 @@ const Value &Value::deref() const
 	if ( type == ValueType::Reference )
 		return *valueRef;
 	return *this;
+}
+
+void Value::unfold()
+{
+	if ( type != ValueType::Reference )
+		return;
+
+	// Deref before changing the type
+	const Value &r = deref();
+
+	// Make sure its not considered reference, so the overloaded assignment operator
+	// will assign directly to this Value
+	type = ValueType::Undefined;
+
+	// Copy the data to this value
+	*this = r;
 }
 
 bool operator == ( const Value &lhs, const Value &rhs )
@@ -459,8 +480,6 @@ Value & operator -= ( Value &lhs, const Value &rhs )
 	const Value &l = lhs.deref();
 	const Value &r = rhs.deref();
 
-	Value value;
-
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
 	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			lhs = l.valueI32 - r.valueI32; break;
@@ -504,8 +523,6 @@ Value & operator += ( Value &lhs, const Value &rhs )
 {
 	const Value &l = lhs.deref();
 	const Value &r = rhs.deref();
-
-	Value value;
 
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
@@ -551,8 +568,6 @@ Value & operator /= ( Value &lhs, const Value &rhs )
 	const Value &l = lhs.deref();
 	const Value &r = rhs.deref();
 
-	Value value;
-
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
 	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			lhs = l.valueI32 / r.valueI32; break;
@@ -596,8 +611,6 @@ Value & operator *= ( Value &lhs, const Value &rhs )
 {
 	const Value &l = lhs.deref();
 	const Value &r = rhs.deref();
-
-	Value value;
 
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
@@ -643,8 +656,6 @@ Value & operator &= ( Value &lhs, const Value &rhs )
 	const Value &l = lhs.deref();
 	const Value &r = rhs.deref();
 
-	Value value;
-
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
 	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			lhs = l.valueI32 & r.valueI32; break;
@@ -688,8 +699,6 @@ Value & operator |= ( Value &lhs, const Value &rhs )
 {
 	const Value &l = lhs.deref();
 	const Value &r = rhs.deref();
-
-	Value value;
 
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
@@ -735,8 +744,6 @@ Value & operator ^= ( Value &lhs, const Value &rhs )
 	const Value &l = lhs.deref();
 	const Value &r = rhs.deref();
 
-	Value value;
-
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
 	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			lhs = l.valueI32 ^ r.valueI32; break;
@@ -780,8 +787,6 @@ Value & operator %= ( Value &lhs, const Value &rhs )
 {
 	const Value &l = lhs.deref();
 	const Value &r = rhs.deref();
-
-	Value value;
 
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
@@ -859,20 +864,4 @@ ToIntResult to_int( u64 *value, char const *str, char **endOut, i32 base )
 		return ToIntResult::Failed;
 	*value = l;
 	return ToIntResult::Success;
-}
-
-void Value::unfold()
-{
-	if ( type != ValueType::Reference )
-		return;
-
-	// Deref before changing the type
-	const Value &r = deref();
-
-	// Make sure its not considered reference, so the overloaded assignment operator
-	// will assign directly to this Value
-	type = ValueType::Undefined;
-
-	// Copy the data to this value
-	*this = r;
 }

@@ -23,6 +23,9 @@ static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *fla
 		case NodeID::Break:
 			*flagBreak = true;
 			return;
+
+		default:
+			break;
 		}
 
 		*ret = interpreter->run( child );
@@ -38,6 +41,9 @@ static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *fla
 			case KeywordID::Break:
 				*flagBreak = true;
 				return;
+
+			default:
+				break;
 			}
 		}
 
@@ -48,6 +54,10 @@ static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *fla
 			if ( ret->deref().scope == interpreter->scope )
 				ret->unfold();
 			interpreter->scope_pop();
+			return;
+
+		default:
+			break;
 		}
 	}
 }
@@ -67,6 +77,9 @@ static Value process_codeblock( Interpreter *interpreter, Node *node )
 
 		case NodeID::Break:
 			return KeywordID::Break;
+
+		default:
+			break;
 		}
 
 		value = interpreter->run( child );
@@ -78,6 +91,8 @@ static Value process_codeblock( Interpreter *interpreter, Node *node )
 			case KeywordID::Continue:
 			case KeywordID::Break:
 				return value;
+			default:
+				break;
 			}
 		}
 
@@ -90,6 +105,9 @@ static Value process_codeblock( Interpreter *interpreter, Node *node )
 				value.unfold();
 			interpreter->scope_pop();
 			return value;
+
+		default:
+			break;
 		}
 	}
 
@@ -305,6 +323,8 @@ Value Interpreter::run( Node *node )
 		case TokenID::GreaterOrEqual:		return run( node->left ) >= run( node->right );
 		case TokenID::LesserThan:			return run( node->left ) < run( node->right );
 		case TokenID::LesserOrEqual:		return run( node->left ) <= run( node->right );
+		default:
+			fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, node, "Unexpected operation \"{}\"", *node->token );
 		}
 		break;
 
@@ -358,6 +378,9 @@ Value Interpreter::run( Node *node )
 				Value value = run( node->left );
 				return value %= run( node->right );
 			}
+
+		default:
+			break;
 		}
 		break;
 
@@ -742,6 +765,9 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::Exit:
 		exit( static_cast<i32>( run( node->left ).get_as_i64( this, node->left ) ) );
+
+	default:
+		break;
 	}
 
 	return Value();
@@ -846,6 +872,8 @@ Value &Interpreter::get_or_create_value( const char *name )
 	if ( value )
 		return *value;
 	value = new Value;
+	if ( !value )
+		fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values. \"{}\"", name );
 	value->scope = scope;
 	if ( scope > 0 )
 		scopeWatch[ scope - 1 ].push_back( name );
@@ -861,6 +889,8 @@ Value &Interpreter::get_or_create_value( std::vector<Value*> &values, i32 valueS
 	if ( value )
 		return *value;
 	value = new Value;
+	if ( !value )
+		fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values. \"{}\" {}", node->value.valueString, fail_at( node ) );
 	value->scope = valueScope;
 	if ( valueScope > 0 )
 		scopeWatch[ valueScope - 1 ].push_back( node->value.valueString );
@@ -931,6 +961,8 @@ Value &Interpreter::get_or_create_global( const char *name )
 		return *values[ SCOPE_GLOBAL ];
 
 	Value *value = new Value;
+	if ( !value )
+		fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values. \"{}\"", name );
 	value->scope = SCOPE_GLOBAL;
 	values[ SCOPE_GLOBAL ] = value;
 

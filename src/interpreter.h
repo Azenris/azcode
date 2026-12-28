@@ -4,10 +4,11 @@
 #include <vector>
 #include <unordered_map>
 #include <functional>
+
 #include "console.h"
 #include "platform.h"
-
 #include "parser.h"
+#include "value.h"
 
 struct Interpreter
 {
