@@ -1,5 +1,5 @@
 
-#include "included_file.aas"
+#include "included_file.azc"
 
 println test(), test1(), test2(), test3()
 

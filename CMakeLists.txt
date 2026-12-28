@@ -38,7 +38,7 @@ enable_testing()
 foreach(example IN ITEMS arithmetic arrays files functions imports looping objects printing misc)
     add_test(
         NAME "example_${example}"
-        COMMAND "$<TARGET_FILE:azcode>" "${CMAKE_CURRENT_SOURCE_DIR}/example/${example}.aas"
+        COMMAND "$<TARGET_FILE:azcode>" "${CMAKE_CURRENT_SOURCE_DIR}/example/${example}.azc"
     )
     set_tests_properties("example_${example}" PROPERTIES
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"

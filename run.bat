@@ -8,7 +8,7 @@ if /I "%~1"=="release" (
 ) else if /I "%~1"=="debug" (
 	shift
 )
-if "%~1"=="" set "SCRIPT=example\files.aas"
+if "%~1"=="" set "SCRIPT=example\files.azc"
 if not "%~1"=="" set "SCRIPT=%~1"
 
 call "%~dp0build.bat" %CONFIG%
