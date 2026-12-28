@@ -221,6 +221,7 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "init" ] = BuiltInNode_Struct_NET_Init;
 		lwo.map[ "quit" ] = BuiltInNode_Struct_NET_Quit;
 		lwo.map[ "sockopen" ] = Value( BuiltInNode_Struct_NET_SockOpen, ReturnUse::MustAssign );
+		lwo.map[ "sockvalid" ] = Value( BuiltInNode_Struct_NET_SockValid, ReturnUse::MustUse );
 		lwo.map[ "sockclose" ] = BuiltInNode_Struct_NET_SockClose;
 		lwo.map[ "socktimeout" ] = BuiltInNode_Struct_NET_SockTimeout;
 		lwo.map[ "sockname" ] = Value( BuiltInNode_Struct_NET_SockName, ReturnUse::MustUse );
