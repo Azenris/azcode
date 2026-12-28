@@ -1,0 +1,31 @@
+
+import net
+
+port = 38123
+
+assert net.init() == 0
+
+server = net.sockopen()
+assert net.sockvalid( server )
+assert net.bind( server, port, 4 ) == 0
+assert net.sockname( server ) == "0.0.0.0"
+assert net.socktimeout( server, 5 ) == 0
+
+client = net.sockopen( 1, 0 )
+assert net.sockvalid( client )
+assert net.connect( client, "127.0.0.1", port ) == 0
+assert net.sockname( client ) == "127.0.0.1"
+
+accepted = net.listen( server )
+assert accepted > 0
+
+assert net.send( client, "hello net!", 10 ) == 10
+assert net.recv( accepted ) == "hello net!"
+
+assert net.send( accepted, "hello client!", 13 ) == 13
+assert net.recv( client ) == "hello client!"
+
+assert net.sockclose( client ) == 0
+assert net.sockclose( accepted ) == 0
+net.sockclose( server )
+assert net.quit() == 0

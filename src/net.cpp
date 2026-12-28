@@ -338,8 +338,12 @@ Value BuiltInNode_Struct_NET_Recv( Interpreter *interpreter, Value &self, Node *
 	interpreter->expect_arg( "sockrecv", args, 1 );
 	Arg arg = &args->children[ 0 ];
 	SOCKET socket = (SOCKET)interpreter->run( arg ).get_as_i32( interpreter, arg );
-	char data[ MAX_PACKET_SIZE ];
-	if ( netrecv( socket, data ) != 0 )
+	char data[ MAX_PACKET_SIZE + 1 ] = { 0 };
+	i32 bytes = netrecv( socket, data );
+	if ( bytes > 0 )
+	{
+		data[ bytes ] = '\0';
 		return data;
+	}
 	return nullptr;
 }
