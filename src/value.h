@@ -30,6 +30,13 @@ enum SCOPE
 	SCOPE_GLOBAL = 0,
 };
 
+enum class ReturnUse
+{
+	Optional,
+	MustUse,
+	MustAssign,
+};
+
 struct Value
 {
 	using InBuiltFunc = Value (*)( Interpreter *interpreter, Value &self, Node *args );
@@ -52,6 +59,7 @@ struct Value
 	std::string valueString;
 	std::vector<Value> arr;
 	std::unordered_map<std::string, Value> map;
+	ReturnUse returnUse = ReturnUse::Optional;
 
 	// -- --
 	Value()
@@ -126,10 +134,11 @@ struct Value
 	{
 	}
 
-	Value( InBuiltFunc inbuiltFunc )
+	Value( InBuiltFunc inbuiltFunc, ReturnUse returnUse = ReturnUse::Optional )
 		: type( ValueType::InbuiltFunc )
 		, scope( SCOPE_UNSET )
 		, valueInbuiltFunc( inbuiltFunc )
+		, returnUse( returnUse )
 	{
 	}
 

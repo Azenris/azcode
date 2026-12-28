@@ -108,13 +108,13 @@ Value::Value( ValueType type )
 	{
 	case ValueType::Struct:
 		map[ "parent" ] = nullptr;
-		map[ "count" ] = BuiltInNode_Struct_Count;
+		map[ "count" ] = Value( BuiltInNode_Struct_Count, ReturnUse::MustUse );
 		break;
 
 	case ValueType::Arr:
 		map[ "push" ] = BuiltInNode_Array_Push;
 		map[ "pop" ] = BuiltInNode_Array_Pop;
-		map[ "count" ] = BuiltInNode_Array_Count;
+		map[ "count" ] = Value( BuiltInNode_Array_Count, ReturnUse::MustUse );
 		map[ "sort" ] = BuiltInNode_Array_Sort;
 		break;
 
@@ -148,6 +148,7 @@ Value & Value::operator = ( const Value &rhs )
 	l.valueString = r.valueString;
 	l.arr = r.arr;
 	l.map = r.map;
+	l.returnUse = r.returnUse;
 
 	for ( auto &entry : l.map )
 		entry.second.update_parent( &l );

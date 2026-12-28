@@ -28,7 +28,7 @@ static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *fla
 			break;
 		}
 
-		*ret = interpreter->run( child );
+		*ret = interpreter->run_statement( child );
 
 		if ( ret->type == ValueType::Command )
 		{
@@ -82,7 +82,7 @@ static Value process_codeblock( Interpreter *interpreter, Node *node )
 			break;
 		}
 
-		value = interpreter->run( child );
+		value = interpreter->run_statement( child );
 
 		if ( value.type == ValueType::Command )
 		{
@@ -203,13 +203,14 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "name" ] = OS_NAME;
 		lwo.map[ "mkdir" ] = BuiltInNode_Struct_OS_MkDir;
 		lwo.map[ "rm" ] = BuiltInNode_Struct_OS_Rm;
-		lwo.map[ "open" ] = BuiltInNode_Struct_OS_Open;
+		lwo.map[ "open" ] = Value( BuiltInNode_Struct_OS_Open, ReturnUse::MustAssign );
 		lwo.map[ "close" ] = BuiltInNode_Struct_OS_Close;
-		lwo.map[ "exists" ] = BuiltInNode_Struct_OS_Exists;
-		lwo.map[ "file_size" ] = BuiltInNode_Struct_OS_FileSize;
-		lwo.map[ "read" ] = BuiltInNode_Struct_OS_Read;
-		lwo.map[ "read_file" ] = BuiltInNode_Struct_OS_ReadFile;
+		lwo.map[ "exists" ] = Value( BuiltInNode_Struct_OS_Exists, ReturnUse::MustUse );
+		lwo.map[ "file_size" ] = Value( BuiltInNode_Struct_OS_FileSize, ReturnUse::MustUse );
+		lwo.map[ "read" ] = Value( BuiltInNode_Struct_OS_Read, ReturnUse::MustUse );
+		lwo.map[ "read_file" ] = Value( BuiltInNode_Struct_OS_ReadFile, ReturnUse::MustUse );
 		lwo.map[ "write" ] = BuiltInNode_Struct_OS_Write;
+		lwo.map[ "write_line" ] = BuiltInNode_Struct_OS_WriteLine;
 		get_or_create_global( "os" ) = lwo;
 	};
 
@@ -218,19 +219,38 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		Value lwo( ValueType::Struct );
 		lwo.map[ "init" ] = BuiltInNode_Struct_NET_Init;
 		lwo.map[ "quit" ] = BuiltInNode_Struct_NET_Quit;
-		lwo.map[ "sockopen" ] = BuiltInNode_Struct_NET_SockOpen;
+		lwo.map[ "sockopen" ] = Value( BuiltInNode_Struct_NET_SockOpen, ReturnUse::MustAssign );
 		lwo.map[ "sockclose" ] = BuiltInNode_Struct_NET_SockClose;
 		lwo.map[ "socktimeout" ] = BuiltInNode_Struct_NET_SockTimeout;
-		lwo.map[ "sockname" ] = BuiltInNode_Struct_NET_SockName;
+		lwo.map[ "sockname" ] = Value( BuiltInNode_Struct_NET_SockName, ReturnUse::MustUse );
 		lwo.map[ "bind" ] = BuiltInNode_Struct_NET_Bind;
-		lwo.map[ "listen" ] = BuiltInNode_Struct_NET_Listen;
+		lwo.map[ "listen" ] = Value( BuiltInNode_Struct_NET_Listen, ReturnUse::MustAssign );
 		lwo.map[ "connect" ] = BuiltInNode_Struct_NET_Connect;
 		lwo.map[ "send" ] = BuiltInNode_Struct_NET_Send;
-		lwo.map[ "recv" ] = BuiltInNode_Struct_NET_Recv;
+		lwo.map[ "recv" ] = Value( BuiltInNode_Struct_NET_Recv, ReturnUse::MustUse );
 		get_or_create_global( "net" ) = lwo;
 	};
 
 	return run( node );
+}
+
+Value Interpreter::run_statement( Node *node )
+{
+	Value value = run( node );
+
+	if ( node->type == NodeID::FunctionCall && value.returnUse != ReturnUse::Optional )
+		fatal( RESULT_CODE_RETURN_VALUE_NOT_USED, node, "You forgot to use the return value of this call." );
+
+	return value;
+}
+
+Value Interpreter::run_assignment_value( Node *node )
+{
+	Node *previousTarget = directAssignmentTarget;
+	directAssignmentTarget = ( node->type == NodeID::FunctionCall ) ? node : nullptr;
+	Value value = run( node );
+	directAssignmentTarget = previousTarget;
+	return value;
 }
 
 Value Interpreter::run( Node *node )
@@ -244,7 +264,7 @@ Value Interpreter::run( Node *node )
 			Value value;
 			for ( auto child : node->children )
 			{
-				value = run( child );
+				value = run_statement( child );
 				if ( child->type == NodeID::Return )
 					return value.get_as_i64( this, child );
 			}
@@ -280,7 +300,7 @@ Value Interpreter::run( Node *node )
 					break;
 
 				case NodeID::Assignment:
-					lwo.map[ child->left->value.valueString ] = run( child->right );
+					lwo.map[ child->left->value.valueString ] = run_assignment_value( child->right );
 					break;
 
 				default:
@@ -304,7 +324,7 @@ Value Interpreter::run( Node *node )
 		return run( node->left )[ run( node->right ).get_as_i64( this, node ) ];
 
 	case NodeID::Assignment:
-		return run( node->left ) = run( node->right );
+		return run( node->left ) = run_assignment_value( node->right );
 
 	case NodeID::Operation:
 		switch ( node->token->id )
@@ -421,7 +441,7 @@ Value Interpreter::run( Node *node )
 					// -- process the codeblock of the function --
 					for ( auto child : funcNode->children )
 					{
-						Value value = run( child );
+						Value value = run_statement( child );
 
 						if ( child->type == NodeID::Return )
 						{
@@ -439,9 +459,15 @@ Value Interpreter::run( Node *node )
 			}
 			else if ( call.type == ValueType::InbuiltFunc )
 			{
+				ReturnUse returnUse = call.returnUse;
+
+				if ( returnUse == ReturnUse::MustAssign && node != directAssignmentTarget )
+					fatal( RESULT_CODE_RETURN_VALUE_NOT_USED, node, "The return value of this call must be assigned to a variable." );
+
 				scope_push( chainedDotAccess );
 				Value inbuiltReturn = call.valueInbuiltFunc( this, *context.back(), node );
 				scope_pop();
+				inbuiltReturn.returnUse = returnUse;
 				return inbuiltReturn;
 			}
 			else

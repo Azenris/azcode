@@ -32,6 +32,7 @@ enum RESULT_CODE
 	RESULT_CODE_INVALID_IMPORT,
 	RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC,
 	RESULT_CODE_ASSERT_FAILED,
+	RESULT_CODE_RETURN_VALUE_NOT_USED,
 };
 
 // --------------------------------------------------------------------
@@ -79,6 +80,7 @@ struct std::formatter<RESULT_CODE>
 		case RESULT_CODE_INVALID_IMPORT: name = "RESULT_CODE_INVALID_IMPORT"; break;
 		case RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC: name = "RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC"; break;
 		case RESULT_CODE_ASSERT_FAILED: name = "RESULT_CODE_ASSERT_FAILED"; break;
+		case RESULT_CODE_RETURN_VALUE_NOT_USED: name = "RESULT_CODE_RETURN_VALUE_NOT_USED"; break;
 		}
 
 		return std::format_to( ctx.out(), "{}", name );

@@ -22,10 +22,13 @@ struct Interpreter
 	std::vector<std::string> filenames;
 	std::unordered_map<std::string, std::function<void()>> builtInImports;
 	std::vector<std::string> programArgs;
+	Node *directAssignmentTarget = nullptr;
 
 	void set_args( i32 argc, char *argv[] );
 	Value run( std::vector<std::string> files, Node *node );
 	Value run( Node *node );
+	Value run_statement( Node *node );
+	Value run_assignment_value( Node *node );
 	[[nodiscard]] Value *chain_access( Node *node, Value *value );
 	[[nodiscard]] Value *get_value_if_exists( Node *node );
 	Value &get_value( Node *node );
