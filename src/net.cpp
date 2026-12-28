@@ -12,10 +12,12 @@
 	#include <Ws2tcpip.h>
 #else
 	#include <sys/socket.h>
+	#include <sys/time.h>
 	#include <arpa/inet.h>
 	#include <netdb.h>
 	#include <poll.h>
 	#include <unistd.h>
+	constexpr i32 SOCKET_ERROR = -1;
 #endif
 
 static_assert( MAX_SOCKET_NAME >= INET6_ADDRSTRLEN );

@@ -60,6 +60,64 @@ template <typename... T>
 	return 0;
 }
 
+static void delete_node_tree( Node *node )
+{
+	if ( !node )
+		return;
+
+	std::vector<Node*> nodes;
+	nodes.push_back( node );
+
+	while ( !nodes.empty() )
+	{
+		Node *current = nodes.back();
+		nodes.pop_back();
+
+		if ( current->left )
+			nodes.push_back( current->left );
+		if ( current->right )
+			nodes.push_back( current->right );
+		for ( auto child : current->children )
+			nodes.push_back( child );
+
+		delete current;
+	}
+}
+
+static bool fold_constants( Node *node )
+{
+	if ( !node )
+		return false;
+
+	bool leftConstant = fold_constants( node->left );
+	bool rightConstant = fold_constants( node->right );
+
+	for ( auto child : node->children )
+		fold_constants( child );
+
+	if ( node->type == NodeID::Number )
+		return true;
+
+	if ( node->type == NodeID::Operation && leftConstant && rightConstant )
+	{
+		bool valid = true;
+		Value value = run_calculation( node, &valid );
+
+		if ( valid )
+		{
+			delete_node_tree( node->left );
+			delete_node_tree( node->right );
+			node->type = NodeID::Number;
+			node->value = value;
+			node->left = nullptr;
+			node->right = nullptr;
+			return true;
+		}
+	}
+
+	return false;
+}
+
 // Forward Decl
 static Node *parser_parse( Parser *parser );
 static Node *parser_parse_identifier_assign( Parser *parser );
@@ -731,18 +789,7 @@ static Node *parser_parse_number( Parser *parser )
 {
 	Token *token = parser_consume( parser, TokenID::Number );
 	Node *node = new_node( parser, NodeID::Number, token );
-	Node *nodeNum = node;
 	node = parser_parse_operator( parser, node );
-
-	// See if it can be computed now
-	bool valid = true;
-	Value value = run_calculation( node, &valid );
-	if ( valid )
-	{
-		node = nodeNum;
-		node->value = value;
-	}
-
 	return node;
 }
 
@@ -1125,6 +1172,7 @@ void Parser::run( std::vector<Token> tokensIn )
 		parser_fatal( RESULT_CODE_EMPTY_SCRIPT, "Script is empty." );
 
 	add_return_if_needed( this, root );
+	fold_constants( root );
 }
 
 void Parser::cleanup()
@@ -1133,25 +1181,6 @@ void Parser::cleanup()
 	token = nullptr;
 	tokenIndex = 0;
 
-	Node *node = root;
-	std::vector<Node*> nodes;
-	while ( node )
-	{
-		if ( node->left )
-			nodes.push_back( node->left );
-		if ( node->right )
-			nodes.push_back( node->right );
-		for ( auto child : node->children )
-			nodes.push_back( child );
-		delete node;
-		if ( !nodes.empty() )
-		{
-			node = nodes.back();
-			nodes.pop_back();
-		}
-		else
-		{
-			node = nullptr;
-		}
-	}
+	delete_node_tree( root );
+	root = nullptr;
 }

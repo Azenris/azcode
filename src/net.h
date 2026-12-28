@@ -12,8 +12,8 @@
 	#endif
 	#define INVALID_SOCKET ((SOCKET)(~0))
 #else
-	#define SOCKET i32
-	#define INVALID_SOCKET -1
+	using SOCKET = i32;
+	constexpr i32 INVALID_SOCKET = -1;
 #endif
 
 constexpr u64 MAX_SOCKET_NAME = 128;
