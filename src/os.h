@@ -13,5 +13,7 @@ Value BuiltInNode_Struct_OS_Close( Interpreter *interpreter, Value &self, Node *
 Value BuiltInNode_Struct_OS_Exists( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_FileSize( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_Read( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_OS_ReadLine( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_ReadFile( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_Write( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_OS_WriteLine( Interpreter *interpreter, Value &self, Node *args );

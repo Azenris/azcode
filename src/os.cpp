@@ -112,11 +112,30 @@ Value BuiltInNode_Struct_OS_FileSize( Interpreter *interpreter, Value &self, Nod
 Value BuiltInNode_Struct_OS_Read( Interpreter *interpreter, Value &self, Node *args )
 {
 	(void)self;
-	interpreter->expect_arg( "read", args, 1 );
+	interpreter->expect_arg( "read", args, 2 );
+	Arg arg = &args->children[ 0 ];
+	Value &value = interpreter->run( arg.next() ).deref();
+	if ( value.type != ValueType::File )
+		interpreter->fatal( RESULT_CODE_VALUE_NOT_A_FILE, args, "read called on a value that is not a file." );
+	if ( !value.file || !value.file->is_open() )
+		return nullptr;
+	i64 bytes = interpreter->run( arg ).get_as_i64( interpreter, arg );
+	if ( bytes <= 0 )
+		return std::string();
+	std::string data( static_cast<size_t>( bytes ), '\0' );
+	value.file->read( data.data(), static_cast<std::streamsize>( bytes ) );
+	data.resize( static_cast<size_t>( value.file->gcount() ) );
+	return data;
+}
+
+Value BuiltInNode_Struct_OS_ReadLine( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "read_line", args, 1 );
 	Arg arg = &args->children[ 0 ];
 	Value &value = interpreter->run( arg ).deref();
 	if ( value.type != ValueType::File )
-		interpreter->fatal( RESULT_CODE_VALUE_NOT_A_FILE, args, "read called on a value that is not a file." );
+		interpreter->fatal( RESULT_CODE_VALUE_NOT_A_FILE, args, "read_line called on a value that is not a file." );
 	if ( !value.file || !value.file->is_open() )
 		return nullptr;
 	std::string line;
@@ -149,6 +168,21 @@ Value BuiltInNode_Struct_OS_Write( Interpreter *interpreter, Value &self, Node *
 	if ( value.type != ValueType::File )
 		interpreter->fatal( RESULT_CODE_VALUE_NOT_A_FILE, args, "write called on a value that is not a file." );
 	std::string data = interpreter->run( arg ).get_as_string( interpreter, arg );
+	i64 size = static_cast<i64>( data.size() );
+	value.file->write( data.data(), data.size() );
+	return size;
+}
+
+Value BuiltInNode_Struct_OS_WriteLine( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "write_line", args, 2 );
+	Arg arg = &args->children[ 0 ];
+	Value &value = interpreter->run( arg.next() ).deref();
+	if ( value.type != ValueType::File )
+		interpreter->fatal( RESULT_CODE_VALUE_NOT_A_FILE, args, "write_line called on a value that is not a file." );
+	std::string data = interpreter->run( arg ).get_as_string( interpreter, arg );
+	data += '\n';
 	i64 size = static_cast<i64>( data.size() );
 	value.file->write( data.data(), data.size() );
 	return size;

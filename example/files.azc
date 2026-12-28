@@ -14,10 +14,23 @@ os.write( file, text )
 os.close( file )
 
 file = os.open( filename )
-valueRead = os.read( file )
+valueRead = os.read_line( file )
 assert valueRead == "Testing!"
-valueRead = os.read( file )
+valueRead = os.read_line( file )
 assert valueRead == "Second line"
+os.close( file )
+
+// read bytes test
+file = os.open( filename )
+valueRead = os.read( file, 7 )
+assert valueRead == "Testing"
+valueRead = os.read( file, 1 )
+assert valueRead == "!"
+os.close( file )
+
+file = os.open( filename )
+valueRead = os.read( file, 100 )
+assert valueRead == text
 os.close( file )
 
 // open, read the whole file, and close

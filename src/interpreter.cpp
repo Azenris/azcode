@@ -208,6 +208,7 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "exists" ] = Value( BuiltInNode_Struct_OS_Exists, ReturnUse::MustUse );
 		lwo.map[ "file_size" ] = Value( BuiltInNode_Struct_OS_FileSize, ReturnUse::MustUse );
 		lwo.map[ "read" ] = Value( BuiltInNode_Struct_OS_Read, ReturnUse::MustUse );
+		lwo.map[ "read_line" ] = Value( BuiltInNode_Struct_OS_ReadLine, ReturnUse::MustUse );
 		lwo.map[ "read_file" ] = Value( BuiltInNode_Struct_OS_ReadFile, ReturnUse::MustUse );
 		lwo.map[ "write" ] = BuiltInNode_Struct_OS_Write;
 		lwo.map[ "write_line" ] = BuiltInNode_Struct_OS_WriteLine;
