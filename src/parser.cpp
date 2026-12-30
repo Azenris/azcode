@@ -346,7 +346,7 @@ static void parser_pop_scope( Parser *parser )
 
 // Placeholder reserves slot 0 without exposing the name "lidx", so a loop
 // variable named "lidx" can still be declared as a separate local slot.
-static constexpr const char *LIDX_PLACEHOLDER = "\x01lidx";
+static constexpr const char *LIDX_PLACEHOLDER = "\x01placeholder-lidx";
 
 static void parser_reserve_lidx( Parser *parser )
 {

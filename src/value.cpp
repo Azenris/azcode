@@ -176,9 +176,7 @@ i32 Value::get_as_i32( Interpreter *interpreter, Node *node )
 				return 0;
 			i32 idx;
 			if ( parse_integer_literal( &idx, valueString.c_str() ) == ToIntResult::Success )
-			{
 				return idx;
-			}
 		}
 		break;
 
@@ -209,9 +207,7 @@ i64 Value::get_as_i64( Interpreter *interpreter, Node *node )
 				return 0;
 			i64 idx;
 			if ( parse_integer_literal( &idx, valueString.c_str() ) == ToIntResult::Success )
-			{
 				return idx;
-			}
 		}
 		break;
 
