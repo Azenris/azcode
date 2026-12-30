@@ -26,6 +26,58 @@ for ( value : arr ) {
 	println "%0 = %1", lidx, value
 }
 
+// Named lidx
+namedIndexSum = 0
+for ( index, idx : arr ) {
+	assert index == idx
+	namedIndexSum += index
+}
+assert namedIndexSum == 45
+
+customIndexTotal = 0
+for ( customIndexName, value : arr ) {
+	assert value == arr[ customIndexName ]
+	customIndexTotal += customIndexName
+}
+assert customIndexTotal == 45
+
+tempIndexSum = 0
+for ( theIndex, idx : [ 5, 7, 2, 1 ] ) {
+	tempIndexSum += theIndex
+}
+assert tempIndexSum == 6
+
+rangeIndexSum = 0
+for ( position, idx : 1 .. 3 ) {
+	assert position == idx
+	rangeIndexSum += position
+}
+assert rangeIndexSum == 6
+
+sliceIndexSum = 0
+for ( position, idx : arr, 2 .. 4 ) {
+	assert position == idx
+	sliceIndexSum += position
+}
+assert sliceIndexSum == 9
+
+countIndexValue = 0
+for ( position, idx : arr, 2 : 4 ) {
+	countIndexValue = countIndexValue * 10 + position
+}
+assert countIndexValue == 2345
+
+nestedOuter = 0
+nestedInner = 0
+for ( outerIndex, y : 1 .. 2 ) {
+	for ( innerIndex, x : 1 .. 2 ) {
+		nestedOuter += outerIndex
+		nestedInner += innerIndex
+	}
+}
+assert nestedOuter == 6
+assert nestedInner == 6
+
 // Loop with temporary array
 for ( idx : [ 5, 7, 2, 1 ] ) {
 	println idx

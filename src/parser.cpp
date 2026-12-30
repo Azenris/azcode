@@ -1,6 +1,7 @@
 
 #include <iostream>
 #include <format>
+#include <cassert>
 
 #include "parser.h"
 #include "builtin_functions.h"
@@ -343,9 +344,24 @@ static void parser_pop_scope( Parser *parser )
 	parser->scope.pop_back();
 }
 
+// Placeholder reserves slot 0 without exposing the name "lidx", so a loop
+// variable named "lidx" can still be declared as a separate local slot.
+static constexpr const char *LIDX_PLACEHOLDER = "\x01lidx";
+
 static void parser_reserve_lidx( Parser *parser )
 {
-	parser->scope.back().variables.emplace( "\x01lidx", 0 );
+	std::unordered_map<std::string, i32> &variables = parser->scope.back().variables;
+	assert( variables.empty() );
+	[[maybe_unused]] auto result = variables.emplace( LIDX_PLACEHOLDER, 0 );
+	assert( result.second );
+}
+
+static void parser_name_lidx( Parser *parser, const std::string &name )
+{
+	std::unordered_map<std::string, i32> &variables = parser->scope.back().variables;
+	[[maybe_unused]] auto removed = variables.erase( LIDX_PLACEHOLDER );
+	assert( removed == 1 );
+	variables.emplace( name, 0 );
 }
 
 static void parser_bind_lidx( Parser *parser )
@@ -354,8 +370,27 @@ static void parser_bind_lidx( Parser *parser )
 	if ( variables.find( "lidx" ) != variables.end() )
 		return;
 
-	variables.erase( "\x01lidx" );
-	variables.emplace( "lidx", 0 );
+	parser_name_lidx( parser, "lidx" );
+}
+
+static bool parser_has_named_lidx( Parser *parser )
+{
+	if ( parser->token->id != TokenID::Identifier )
+		return false;
+
+	i32 index = parser->tokenIndex + 1;
+	while ( index < static_cast<i32>( parser->tokens.size() ) && parser->tokens[ index ].id == TokenID::NewLine )
+		++index;
+
+	return index < static_cast<i32>( parser->tokens.size() ) && parser->tokens[ index ].id == TokenID::Comma;
+}
+
+static void parser_parse_named_lidx( Parser *parser )
+{
+	Token *token = parser_consume( parser, TokenID::Identifier );
+	parser_name_lidx( parser, token->value.valueString );
+	parser_ignore( parser, TokenID::NewLine );
+	parser_consume( parser, TokenID::Comma );
 }
 
 static Node *parser_parse_codeblock( Parser *parser, Node *node, bool functionBLock = false, bool bindLidx = false )
@@ -545,6 +580,9 @@ static Node *parser_parse_keyword( Parser *parser )
 			parser_reserve_lidx( parser );
 
 			parser_consume( parser, TokenID::ParenOpen );
+			bool namedLidx = parser_has_named_lidx( parser );
+			if ( namedLidx )
+				parser_parse_named_lidx( parser );
 			node->left = parser_parse_identifier( parser, nullptr, IdentifierType::Local );
 			parser_consume( parser, TokenID::Colon );
 
@@ -583,7 +621,8 @@ static Node *parser_parse_keyword( Parser *parser )
 			}
 
 			parser_consume( parser, TokenID::ParenClose );
-			parser_bind_lidx( parser );
+			if ( !namedLidx )
+				parser_bind_lidx( parser );
 			parser_parse_codeblock_contents( parser, node );
 			parser_pop_scope( parser );
 			return node;
