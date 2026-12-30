@@ -52,7 +52,7 @@ struct Value
 		i64 valueI64;
 		Node *valueNode;
 		Value *valueRef;
-		InBuiltFunc valueInbuiltFunc;
+		i32 valueInbuiltFunc;
 	};
 
 	std::shared_ptr<std::fstream> file;
@@ -134,11 +134,10 @@ struct Value
 	{
 	}
 
-	Value( InBuiltFunc inbuiltFunc, ReturnUse returnUse = ReturnUse::Optional )
+	Value( BuiltinFunctionID builtinFunction )
 		: type( ValueType::InbuiltFunc )
 		, scope( SCOPE_UNSET )
-		, valueInbuiltFunc( inbuiltFunc )
-		, returnUse( returnUse )
+		, valueInbuiltFunc( static_cast<i32>( builtinFunction ) )
 	{
 	}
 

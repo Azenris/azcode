@@ -39,6 +39,10 @@ constexpr NodeType NodeTypes[] =
 		.name = "LocalIdentifier",
 	},
 	{
+		.id = NodeID::IndexedFunction,
+		.name = "IndexedFunction",
+	},
+	{
 		.id = NodeID::StringLiteral,
 		.name = "StringLiteral",
 	},

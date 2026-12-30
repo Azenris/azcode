@@ -58,6 +58,7 @@ i32 main( i32 argc, char *argv[] )
 
 // -- Unity Build --
 #include "value.cpp"
+#include "builtin_functions.cpp"
 #include "token.cpp"
 #include "enums.cpp"
 #include "lexer.cpp"

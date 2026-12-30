@@ -3,6 +3,7 @@
 #include <format>
 
 #include "parser.h"
+#include "builtin_functions.h"
 
 [[noreturn]] static void parser_fatal( RESULT_CODE resultCode, const char *message )
 {
@@ -805,6 +806,15 @@ static Node *parse_parse_dot_access( Parser *parser, Node *node )
 	return idNode;
 }
 
+static BuiltinFunctionID parser_find_builtin_function( const std::string &name )
+{
+	auto iter = BUILTIN_FUNCTIONS_MAP.find( name );
+	if ( iter != BUILTIN_FUNCTIONS_MAP.end() )
+		return iter->second;
+
+	return BuiltinFunctionID::Total;
+}
+
 static Node *parser_parse_identifier_use( Parser *parser, Node *node, IdentifierType identifierType, i32 depth )
 {
 	bool createIfMissing = ( identifierType != IdentifierType::Unknown )
@@ -847,6 +857,23 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node, Identifier
 
 	case TokenID::ParenOpen:
 		{
+			if ( !node->children.empty()
+				&& ( node->type == NodeID::Identifier || node->type == NodeID::GlobalIdentifier || node->type == NodeID::LocalIdentifier ) )
+			{
+				Node *member = node->children.back();
+				BuiltinFunctionID builtin = parser_find_builtin_function( member->value.valueString );
+
+				if ( builtin != BuiltinFunctionID::Total )
+				{
+					node->children.pop_back();
+					Node *indexed = new_node( parser, NodeID::IndexedFunction, member->token );
+					indexed->value = static_cast<i32>( builtin );
+					indexed->left = node;
+					delete member;
+					node = indexed;
+				}
+			}
+
 			Node *func = new_node( parser, NodeID::FunctionCall, parser->token );
 			func->left = node;
 			parser_parse_func_args( parser, func );

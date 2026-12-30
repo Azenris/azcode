@@ -9,6 +9,7 @@
 #include "platform.h"
 #include "parser.h"
 #include "value.h"
+#include "arena.h"
 
 struct Scope
 {
@@ -20,6 +21,7 @@ struct Interpreter
 {
 	using ValueMap = std::unordered_map<std::string, std::vector<Value*>>;
 
+	PagedArena<Value> valueArena;
 	ValueMap data;
 	std::vector<std::vector<std::string>> scopeWatch;
 	std::vector<Scope> scope;

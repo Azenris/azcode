@@ -78,6 +78,7 @@ enum class NodeID
 	Identifier,
 	GlobalIdentifier,
 	LocalIdentifier,
+	IndexedFunction,
 	StringLiteral,
 	Number,
 	CreateStruct,
@@ -103,6 +104,38 @@ enum class NodeID
 	Continue,
 	Break,
 	Exit,
+};
+
+enum class BuiltinFunctionID
+{
+	Count,
+	Push,
+	Pop,
+	Sort,
+	MkDir,
+	Rm,
+	Open,
+	Close,
+	Exists,
+	FileSize,
+	Read,
+	ReadLine,
+	ReadFile,
+	Write,
+	WriteLine,
+	NetInit,
+	NetQuit,
+	SockOpen,
+	SockValid,
+	SockClose,
+	SockTimeout,
+	SockName,
+	Bind,
+	Listen,
+	Connect,
+	Send,
+	Recv,
+	Total,
 };
 
 enum class ValueType

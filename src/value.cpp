@@ -51,55 +51,6 @@ template <typename... T>
 	exit( resultCode );
 }
 
-static Value BuiltInNode_Array_Push( Interpreter *interpreter, Value &self, Node *args )
-{
-	Value &l = self.deref();
-	for ( auto arg : args->children )
-		l.arr.push_back( interpreter->run( arg ) );
-	return 0;
-}
-
-static Value BuiltInNode_Array_Pop( Interpreter *interpreter, Value &self, Node *args )
-{
-	interpreter->expect_arg( "pop", args, 1 );
-	Value &l = self.deref();
-	Value ret = l.arr.back();
-	l.arr.pop_back();
-	return ret;
-}
-
-static Value BuiltInNode_Array_Count( Interpreter *interpreter, Value &self, Node *args )
-{
-	interpreter->expect_arg( "count", args, 0 );
-	return static_cast<i64>( self.deref().arr.size() );
-}
-
-static Value BuiltInNode_Array_Sort( Interpreter *interpreter, Value &self, Node *args )
-{
-	Value &l = self.deref();
-
-	if ( args->children.empty() )
-	{
-		std::ranges::sort( l.arr, std::ranges::less() );
-	}
-	else if ( interpreter->run( args->children[ 0 ] ).get_as_bool( interpreter, args ) )
-	{
-		std::ranges::sort( l.arr, std::ranges::less() );
-	}
-	else
-	{
-		std::ranges::sort( l.arr, std::ranges::greater() );
-	}
-
-	return 0;
-}
-
-static Value BuiltInNode_Struct_Count( Interpreter *interpreter, Value &self, Node *args )
-{
-	interpreter->expect_arg( "count", args, 0 );
-	return static_cast<i64>( self.deref().map.size() );
-}
-
 Value::Value( ValueType type )
 	: type( type )
 	, scope( SCOPE_UNSET )
@@ -108,14 +59,14 @@ Value::Value( ValueType type )
 	{
 	case ValueType::Struct:
 		map[ "parent" ] = nullptr;
-		map[ "count" ] = Value( BuiltInNode_Struct_Count, ReturnUse::MustUse );
+		map[ "count" ] = Value( BuiltinFunctionID::Count );
 		break;
 
 	case ValueType::Arr:
-		map[ "push" ] = BuiltInNode_Array_Push;
-		map[ "pop" ] = BuiltInNode_Array_Pop;
-		map[ "count" ] = Value( BuiltInNode_Array_Count, ReturnUse::MustUse );
-		map[ "sort" ] = BuiltInNode_Array_Sort;
+		map[ "push" ] = Value( BuiltinFunctionID::Push );
+		map[ "pop" ] = Value( BuiltinFunctionID::Pop );
+		map[ "count" ] = Value( BuiltinFunctionID::Count );
+		map[ "sort" ] = Value( BuiltinFunctionID::Sort );
 		break;
 
 	default:

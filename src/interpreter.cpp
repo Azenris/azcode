@@ -3,6 +3,7 @@
 #include <print>
 
 #include "interpreter.h"
+#include "builtin_functions.h"
 #include "os.h"
 #include "net.h"
 
@@ -201,35 +202,35 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 	{
 		Value lwo( ValueType::Struct );
 		lwo.map[ "name" ] = OS_NAME;
-		lwo.map[ "mkdir" ] = BuiltInNode_Struct_OS_MkDir;
-		lwo.map[ "rm" ] = BuiltInNode_Struct_OS_Rm;
-		lwo.map[ "open" ] = Value( BuiltInNode_Struct_OS_Open, ReturnUse::MustAssign );
-		lwo.map[ "close" ] = BuiltInNode_Struct_OS_Close;
-		lwo.map[ "exists" ] = Value( BuiltInNode_Struct_OS_Exists, ReturnUse::MustUse );
-		lwo.map[ "file_size" ] = Value( BuiltInNode_Struct_OS_FileSize, ReturnUse::MustUse );
-		lwo.map[ "read" ] = Value( BuiltInNode_Struct_OS_Read, ReturnUse::MustUse );
-		lwo.map[ "read_line" ] = Value( BuiltInNode_Struct_OS_ReadLine, ReturnUse::MustUse );
-		lwo.map[ "read_file" ] = Value( BuiltInNode_Struct_OS_ReadFile, ReturnUse::MustUse );
-		lwo.map[ "write" ] = BuiltInNode_Struct_OS_Write;
-		lwo.map[ "write_line" ] = BuiltInNode_Struct_OS_WriteLine;
+		lwo.map[ "mkdir" ] = Value( BuiltinFunctionID::MkDir );
+		lwo.map[ "rm" ] = Value( BuiltinFunctionID::Rm );
+		lwo.map[ "open" ] = Value( BuiltinFunctionID::Open );
+		lwo.map[ "close" ] = Value( BuiltinFunctionID::Close );
+		lwo.map[ "exists" ] = Value( BuiltinFunctionID::Exists );
+		lwo.map[ "file_size" ] = Value( BuiltinFunctionID::FileSize );
+		lwo.map[ "read" ] = Value( BuiltinFunctionID::Read );
+		lwo.map[ "read_line" ] = Value( BuiltinFunctionID::ReadLine );
+		lwo.map[ "read_file" ] = Value( BuiltinFunctionID::ReadFile );
+		lwo.map[ "write" ] = Value( BuiltinFunctionID::Write );
+		lwo.map[ "write_line" ] = Value( BuiltinFunctionID::WriteLine );
 		get_or_create_global( "os" ) = lwo;
 	};
 
 	builtInImports[ "net" ] = [this]()
 	{
 		Value lwo( ValueType::Struct );
-		lwo.map[ "init" ] = BuiltInNode_Struct_NET_Init;
-		lwo.map[ "quit" ] = BuiltInNode_Struct_NET_Quit;
-		lwo.map[ "sockopen" ] = Value( BuiltInNode_Struct_NET_SockOpen, ReturnUse::MustAssign );
-		lwo.map[ "sockvalid" ] = Value( BuiltInNode_Struct_NET_SockValid, ReturnUse::MustUse );
-		lwo.map[ "sockclose" ] = BuiltInNode_Struct_NET_SockClose;
-		lwo.map[ "socktimeout" ] = BuiltInNode_Struct_NET_SockTimeout;
-		lwo.map[ "sockname" ] = Value( BuiltInNode_Struct_NET_SockName, ReturnUse::MustUse );
-		lwo.map[ "bind" ] = BuiltInNode_Struct_NET_Bind;
-		lwo.map[ "listen" ] = Value( BuiltInNode_Struct_NET_Listen, ReturnUse::MustAssign );
-		lwo.map[ "connect" ] = BuiltInNode_Struct_NET_Connect;
-		lwo.map[ "send" ] = BuiltInNode_Struct_NET_Send;
-		lwo.map[ "recv" ] = Value( BuiltInNode_Struct_NET_Recv, ReturnUse::MustUse );
+		lwo.map[ "init" ] = Value( BuiltinFunctionID::NetInit );
+		lwo.map[ "quit" ] = Value( BuiltinFunctionID::NetQuit );
+		lwo.map[ "sockopen" ] = Value( BuiltinFunctionID::SockOpen );
+		lwo.map[ "sockvalid" ] = Value( BuiltinFunctionID::SockValid );
+		lwo.map[ "sockclose" ] = Value( BuiltinFunctionID::SockClose );
+		lwo.map[ "socktimeout" ] = Value( BuiltinFunctionID::SockTimeout );
+		lwo.map[ "sockname" ] = Value( BuiltinFunctionID::SockName );
+		lwo.map[ "bind" ] = Value( BuiltinFunctionID::Bind );
+		lwo.map[ "listen" ] = Value( BuiltinFunctionID::Listen );
+		lwo.map[ "connect" ] = Value( BuiltinFunctionID::Connect );
+		lwo.map[ "send" ] = Value( BuiltinFunctionID::Send );
+		lwo.map[ "recv" ] = Value( BuiltinFunctionID::Recv );
 		get_or_create_global( "net" ) = lwo;
 	};
 
@@ -307,6 +308,9 @@ Value Interpreter::run( Node *node )
 				fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Variable unknown \"{}\" {}", node->value.valueString, fail_at( node ) );
 			return value;
 		}
+
+	case NodeID::IndexedFunction:
+		return Value( static_cast<BuiltinFunctionID>( node->value.get_as_i32( this, node ) ) );
 
 	case NodeID::StringLiteral:
 		return node->value;
@@ -454,6 +458,30 @@ Value Interpreter::run( Node *node )
 		{
 			chainedDotAccess = nullptr;
 
+			if ( node->left->type == NodeID::IndexedFunction )
+			{
+				Node *indexed = node->left;
+				i32 builtinIndex = indexed->value.get_as_i32( this, indexed );
+				if ( builtinIndex < 0 || builtinIndex >= static_cast<i32>( BuiltinFunctionID::Total ) )
+					fatal( RESULT_CODE_UNEXPECTED_VALUE, node, "Invalid indexed function." );
+
+				const BuiltinFunction &builtin = BUILTIN_FUNCTIONS[ builtinIndex ];
+				ReturnUse returnUse = builtin.returnUse;
+
+				if ( returnUse == ReturnUse::MustAssign && node != directAssignmentTarget )
+					fatal( RESULT_CODE_RETURN_VALUE_NOT_USED, node, "The return value of this call must be assigned to a variable." );
+
+				Value receiver = run( indexed->left );
+				Value &self = receiver.deref();
+
+				scope_push( 0, &self, -1 );
+				Value inbuiltReturn = builtin.func( this, self, node );
+				scope_pop();
+
+				inbuiltReturn.returnUse = returnUse;
+				return inbuiltReturn;
+			}
+
 			Value ret = run( node->left );
 			Value &call = ret.deref();
 
@@ -498,13 +526,14 @@ Value Interpreter::run( Node *node )
 			}
 			else if ( call.type == ValueType::InbuiltFunc )
 			{
-				ReturnUse returnUse = call.returnUse;
+				const BuiltinFunction &builtin = BUILTIN_FUNCTIONS[ call.valueInbuiltFunc ];
+				ReturnUse returnUse = builtin.returnUse;
 
 				if ( returnUse == ReturnUse::MustAssign && node != directAssignmentTarget )
 					fatal( RESULT_CODE_RETURN_VALUE_NOT_USED, node, "The return value of this call must be assigned to a variable." );
 
 				scope_push( 0, chainedDotAccess, -1 );
-				Value inbuiltReturn = call.valueInbuiltFunc( this, *context.back(), node );
+				Value inbuiltReturn = builtin.func( this, *context.back(), node );
 				scope_pop();
 				inbuiltReturn.returnUse = returnUse;
 				return inbuiltReturn;
@@ -964,7 +993,7 @@ Value &Interpreter::get_or_create_value( const char *name )
 	Value *value = values[ scope.size() ];
 	if ( value )
 		return *value;
-	value = new Value;
+	value = valueArena.create();
 	if ( !value )
 		fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values. \"{}\"", name );
 	value->scope = scope.size();
@@ -981,7 +1010,7 @@ Value &Interpreter::get_or_create_value( std::vector<Value*> &values, i32 valueS
 	Value *value = values[ valueScope ];
 	if ( value )
 		return *value;
-	value = new Value;
+	value = valueArena.create();
 	if ( !value )
 		fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values. \"{}\" {}", node->value.valueString, fail_at( node ) );
 	value->scope = valueScope;
@@ -1050,7 +1079,7 @@ Value &Interpreter::get_or_create_global( const char *name )
 	else if ( values[ SCOPE_GLOBAL ] )
 		return *values[ SCOPE_GLOBAL ];
 
-	Value *value = new Value;
+	Value *value = valueArena.create();
 	if ( !value )
 		fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values. \"{}\"", name );
 	value->scope = SCOPE_GLOBAL;
@@ -1066,6 +1095,7 @@ void Interpreter::cleanup()
 
 	data.clear();
 	scope.clear();
+	valueArena.clear();
 }
 
 void Interpreter::scope_push( i32 variableCount, Value *newContext, i32 depth )
@@ -1083,7 +1113,7 @@ void Interpreter::scope_push( i32 variableCount, Value *newContext, i32 depth )
 	variables.reserve( variableCount );
 	for ( i32 i = 0; i < variableCount; ++i )
 	{
-		Value *value = new Value;
+		Value *value = valueArena.create();
 		if ( !value )
 			fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values." );
 		value->scope = static_cast<i32>( scope.size() );
@@ -1098,7 +1128,7 @@ void Interpreter::scope_pop()
 	for ( auto &entry : scopeWatch.back() )
 	{
 		std::vector<Value*> &values = data[ entry ];
-		delete values.back();
+		valueArena.destroy( values.back() );
 		values.pop_back();
 	}
 
@@ -1106,7 +1136,7 @@ void Interpreter::scope_pop()
 
 	// pop all the locals used for this scope
 	for ( auto &value : scope.back().variables )
-		delete value;
+		valueArena.destroy( value );
 
 	scope.pop_back();
 }
