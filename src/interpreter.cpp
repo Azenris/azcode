@@ -1027,15 +1027,12 @@ Value &Interpreter::get_or_create_value( Node *node )
 		}
 	}
 
-	// TODO : what is lastValue for... what is this doing. is it deep copying structs?
-	Value *lastValue = value;
 	for ( auto &child : node->children )
 	{
 		value = &value->deref().map[ child->value.valueString ];
 		if ( value->type == ValueType::Undefined )
 			*value = Value( ValueType::Struct );
 		value->scope = SCOPE_STRUCT;
-		lastValue = value;
 	}
 
 	if ( value == nullptr )

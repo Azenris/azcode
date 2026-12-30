@@ -1138,13 +1138,11 @@ static Node *parser_parse_squareclose( Parser *parser )
 
 static Node *parser_parse_period( Parser *parser )
 {
-	Token *token = parser_consume( parser, TokenID::Period );
+	parser_consume( parser, TokenID::Period );
 	if ( parser->token->id == TokenID::Identifier )
 	{
 		// global variables
-		Node *identiferNode;
-		Node *node = parser_parse_identifier( parser, &identiferNode, IdentifierType::Global );
-		return node;
+		return parser_parse_identifier( parser, nullptr, IdentifierType::Global );
 	}
 	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected period token( {} ).", *parser->token );
 }

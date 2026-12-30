@@ -35,7 +35,7 @@ else()
 endif()
 
 enable_testing()
-foreach(example IN ITEMS arithmetic arrays files functions imports looping objects printing misc net scopes)
+foreach(example IN ITEMS arithmetic arrays files functions imports looping objects printing misc net scopes limits)
     add_test(
         NAME "example_${example}"
         COMMAND "$<TARGET_FILE:azcode>" "${CMAKE_CURRENT_SOURCE_DIR}/example/${example}.azc"
@@ -44,3 +44,7 @@ foreach(example IN ITEMS arithmetic arrays files functions imports looping objec
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
     )
 endforeach()
+
+set_tests_properties(example_printing PROPERTIES
+    PASS_REGULAR_EXPRESSION "Message : 9-6%"
+)

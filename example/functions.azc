@@ -34,3 +34,18 @@ func5 := () {
 }
 
 assert func5() == 5
+
+// testing function argument as function call
+func6 := () {
+	return 77
+}
+
+func7 := ( a ) {
+	return a - 8
+}
+
+func8 := ( a ) {
+	return a
+}
+
+assert func8( func7( func6() ) ) == 69

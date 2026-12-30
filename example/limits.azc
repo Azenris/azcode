@@ -1,0 +1,373 @@
+// Arithmetic, bitwise operators, and compound assignment.
+x = 20
+x -= 5
+assert x == 15
+x += 4
+assert x == 19
+x *= 3
+assert x == 57
+x /= 3
+assert x == 19
+x %= 7
+assert x == 5
+x &= 7
+assert x == 5
+x |= 8
+assert x == 13
+x ^= 5
+assert x == 8
+
+assert 2 + 3 * 4 == 14
+assert ( 2 + 3 ) * 4 == 20
+assert 17 / 5 == 3
+assert 17 % 5 == 2
+assert ( 1 | 2 ) ^ ( 3 & 1 ) == 2
+assert 1 | ( 2 ^ ( 3 & 1 ) ) == 3
+assert 1 + 2 < 4
+assert 5 <= 5
+assert 5 >= 5
+assert 5 > 4
+assert 4 < 5
+assert 4 != 5
+
+// Large and negative integers.
+big = 5000000000
+assert big + 1 == 5000000001
+assert big * 2 == 10000000000
+assert big - 5000000001 == 0 - 1
+negative = 0 - 42
+assert negative == 0 - 42
+assert negative < 0
+assert negative * 2 == 0 - 84
+assert ( 0 - 17 ) / 5 == 0 - 3
+assert ( 0 - 17 ) % 5 == 0 - 2
+assert negative + 42 == 0
+
+// Booleans are integer values 0 and 1.
+boolTrue = true
+boolFalse = false
+assert boolTrue == 1
+assert boolFalse == 0
+assert boolTrue != boolFalse
+assert boolTrue + boolFalse == 1
+if ( boolTrue ) {
+    assert true
+}
+if ( boolFalse ) {
+    assert false
+}
+
+// Strings, escapes, multiline literals, and nested comments.
+escaped = "say \"hi\""
+multiline = "one
+two"
+empty = ""
+assert escaped == "say \"hi\""
+assert multiline == "one
+two"
+assert empty == ""
+abc1 = "abc"
+abc2 = "abc"
+abc3 = "abd"
+assert abc1 == abc2
+assert abc1 != abc3
+assert empty != "x"
+/* outer
+   /* inner */
+   still outer
+*/
+// line comment
+inline = 1 /* inline */ + 2
+assert inline == 3
+/* comment with // inside */
+assert inline == 3
+
+// Numeric strings participate in numeric operations and comparisons.
+numberString = "10"
+otherString = "9"
+assert numberString == "10"
+assert numberString != 10
+assert numberString + 5 == "15"
+assert numberString - 5 == "5"
+assert numberString * 2 == "20"
+assert numberString / 2 == "5"
+assert numberString % 3 == "1"
+assert numberString < 11
+assert numberString > otherString
+assert numberString + otherString == "19"
+
+// Arrays: literals, indexing, copying, methods, sorting, and nesting.
+emptyArray = []
+assert emptyArray.count() == 0
+values = [ 10, 20, 30, ]
+assert values.count() == 3
+assert values[ 0 ] == 10
+assert values[ 2 ] == 30
+values.push( 40 )
+assert values.count() == 4
+values.push( 50, 60 )
+assert values.count() == 6
+assert values.pop( 0 ) == 60
+assert values.count() == 5
+assert values.pop( 0 ) == 50
+assert values.count() == 4
+copiedValues = values
+copiedValues.push( 99 )
+assert values.count() == 4
+assert copiedValues.count() == 5
+assert copiedValues[ 4 ] == 99
+matrix = [ [ 1, 2 ], [ 3, 4 ] ]
+row = matrix[ 1 ]
+assert matrix.count() == 2
+assert row.count() == 2
+assert row[ 0 ] == 3
+assert row[ 1 ] == 4
+unsorted = [ 3, 1, 4, 1, 5, 9, 2 ]
+unsorted.sort()
+assert unsorted[ 0 ] == 1
+assert unsorted[ 6 ] == 9
+unsorted.sort( false )
+assert unsorted[ 0 ] == 9
+assert unsorted[ 6 ] == 1
+unsorted.sort( true )
+assert unsorted[ 0 ] == 1
+assert unsorted[ 6 ] == 9
+
+// Structs: nesting, methods, self/parent, dynamic fields, and copy isolation.
+obj = {
+    a = 1,
+    this = {
+        b = 2,
+        too = {
+            c = 3,
+            f1 := () {
+                return self.c
+            },
+            f2 := () {
+                return self.parent.b
+            },
+            f3 := () {
+                return self.parent.parent.a
+            },
+        },
+    },
+}
+assert obj.a == 1
+assert obj.this.b == 2
+assert obj.this.too.c == 3
+assert obj.this.too.f1() == 3
+assert obj.this.too.f2() == 2
+assert obj.this.too.f3() == 1
+structCopy = obj
+structCopy.a = 99
+assert obj.a == 1
+assert structCopy.a == 99
+structCopy.this.b = 88
+assert obj.this.b == 2
+assert structCopy.this.b == 88
+dynamic = {}
+dynamic.x.y.z = 7
+assert dynamic.x.y.z == 7
+dynamic.x.y.w = 8
+assert dynamic.x.y.w == 8
+assert dynamic.x.y.z == 7
+counter = {
+    value = 0,
+    inc := () {
+        self.value = self.value + 1
+        return self.value
+    },
+}
+assert counter.inc() == 1
+assert counter.inc() == 2
+assert counter.value == 2
+seenA = 0
+seenB = 0
+for ( entry : obj ) {
+    if ( entry.key == "a" ) {
+        seenA = entry.value
+    }
+    if ( entry.key == "this" ) {
+        seenB = entry.value.b
+    }
+}
+assert seenA == 1
+assert seenB == 2
+
+// Functions: defaults, nested calls, locals, returns by value, and arguments.
+noop := () {
+}
+assert noop() == 0
+identity := ( x ) {
+    return x
+}
+assert identity( 7 ) == 7
+add := ( a, b ) {
+    return a + b
+}
+assert add( 2, 3 ) == 5
+assert add( 1, add( 2, 3 ) ) == 6
+assert add( add( 1, 2 ), add( 3, 4 ) ) == 10
+choose := ( x ) {
+    result = 20
+    if ( x > 0 ) {
+        result = 10
+    }
+    return result
+}
+assert choose( 1 ) == 10
+assert choose( 0 ) == 20
+makeArray := () {
+    local = [ 1, 2, 3 ]
+    return local
+}
+returnedArray = makeArray()
+assert returnedArray.count() == 3
+assert returnedArray[ 0 ] == 1
+returnedArray.push( 4 )
+assert returnedArray.count() == 4
+makeStruct := ( seed ) {
+    local = { value = seed, nested = { n = seed + 1 } }
+    return local
+}
+s1 = makeStruct( 4 )
+s2 = makeStruct( 5 )
+s1.value = 40
+assert s1.value == 40
+assert s1.nested.n == 5
+assert s2.value == 5
+assert s2.nested.n == 6
+mutateParam := ( arr, st ) {
+    arr.push( 99 )
+    st.x = 99
+    return arr.count()
+}
+originalArray = [ 1 ]
+originalStruct = { x = 1 }
+assert mutateParam( originalArray, originalStruct ) == 2
+assert originalArray.count() == 1
+assert originalStruct.x == 1
+
+// Loops: ranges, collections, slices, nesting, break/continue, and while.
+sum = 0
+for ( i : 5 .. 1 ) {
+    sum = sum * 10 + i
+}
+assert sum == 54321
+single = 0
+for ( i : 3 .. 3 ) {
+    single += 1
+}
+assert single == 1
+reverseRange = 0
+for ( i : 1 .. 0 ) {
+    reverseRange = reverseRange * 10 + i
+}
+assert reverseRange == 10
+arr = [ 10, 20, 30, 40, 50 ]
+sum = 0
+for ( v : arr ) {
+    sum += v
+}
+assert sum == 150
+sum = 0
+for ( v : arr, 4 .. 2 ) {
+    sum = sum * 10 + lidx
+}
+assert sum == 432
+sum = 0
+for ( v : arr, 1 : 2 ) {
+    sum = sum * 10 + lidx
+}
+assert sum == 12
+zero = 0
+for ( v : arr, 1 : 0 ) {
+    zero += 1
+}
+assert zero == 0
+seen = 0
+for ( v : arr ) {
+    if ( lidx == 2 ) {
+        continue
+    }
+    if ( lidx == 4 ) {
+        break
+    }
+    seen += v
+}
+assert seen == 30
+emptyLoop = 0
+for ( v : [] ) {
+    emptyLoop += 1
+}
+assert emptyLoop == 0
+nestedCount = 0
+for ( i : 1 .. 3 ) {
+    for ( j : 1 .. 3 ) {
+        if ( j == 2 ) {
+            continue
+        }
+        if ( j == 3 ) {
+            break
+        }
+        nestedCount += 1
+    }
+}
+assert nestedCount == 3
+wsum = 0
+while ( true ) {
+    if ( lidx == 1 ) {
+        continue
+    }
+    if ( lidx == 4 ) {
+        break
+    }
+    wsum += lidx
+}
+assert wsum == 5
+whileFalse = 0
+while ( false ) {
+    whileFalse += 1
+}
+assert whileFalse == 0
+
+// Scoping: nested blocks, globals with a leading dot, and loop variables.
+outer = 100
+scopeFn := () {
+    outerLocal = 1
+    {
+        outerLocal = 2
+        {
+            outerLocal += 3
+            localOnly = 50
+            .madeInBlock = outerLocal
+        }
+    }
+    return outerLocal
+}
+assert scopeFn() == 5
+assert madeInBlock == 5
+assert outer == 100
+{
+    outer = 200
+    {
+        outer = 300
+    }
+    assert outer == 300
+}
+assert outer == 300
+outerI = 77
+for ( outerI : 1 .. 2 ) {
+    assert outerI != 77
+}
+assert outerI == 77
+makeGlobal := () {
+    .dotGlobal = 1
+    .dotGlobal += 2
+    return .dotGlobal
+}
+assert makeGlobal() == 3
+assert dotGlobal == 3
+
+// Final assertion also keeps the script's implicit return deterministic.
+assert dotGlobal == 3
