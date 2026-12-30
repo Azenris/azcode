@@ -1,0 +1,247 @@
+# azcode
+
+`azcode` is a small, dynamically typed scripting language and tree-walking
+interpreter written in C++23.
+
+The project is a single executable that reads a `.azc` source file, lexes and
+parses it into an AST, and executes it. It supports numbers, strings, arrays,
+structs/objects, functions, nested scopes, loops, assertions, file I/O, and
+basic networking through built-in modules. A collection of runnable examples
+lives in [`example/`](example/).
+
+## Project layout
+
+- `src/` - lexer, parser, AST/interpreter, value types, OS and network bindings.
+- `example/` - example scripts and the test suite used by CTest.
+- `vscode-azcode/` - optional VS Code syntax highlighting support.
+- `CMakeLists.txt` / `CMakePresets.json` - build and test configuration.
+
+## Building
+
+### Requirements
+
+- CMake 3.21 or newer
+- A C++23-capable compiler (the Linux presets use `g++-14`; MSVC is supported on
+  Windows)
+- Ninja (used by the provided CMake presets)
+
+### Windows
+
+```bat
+build.bat debug
+```
+
+or for a release build:
+
+```bat
+build.bat release
+```
+
+Output is written to `build\Windows\<config>\bin\azcode.exe`.
+
+### Linux
+
+```sh
+./build.sh debug
+```
+
+`build.sh` selects the `linux-debug` / `linux-release` preset on Linux. Output
+is written to `build/Linux/gcc14/<config>/bin/azcode`.
+
+You can also invoke CMake directly:
+
+```sh
+cmake --preset debug
+cmake --build --preset debug --parallel
+```
+
+### Running
+
+```sh
+azcode example/functions.azc
+```
+
+With the Windows build:
+
+```bat
+build\Windows\debug\bin\azcode.exe example\functions.azc
+```
+
+### Tests
+
+After building, run:
+
+```sh
+ctest --preset debug --output-on-failure
+```
+
+On Windows, `tests.bat` builds the debug configuration and runs CTest for you.
+To clean build output, use `clean.sh` or `clean.bat`.
+
+## Language rules
+
+### Lexical structure
+
+- Statements are separated by newlines; blocks use `{ ... }`.
+- Comments are `// line comments` and `/* block comments */` (block comments
+  may be nested).
+- Strings use double quotes: `"hello"`. Strings may span multiple lines, and
+  `\"` escapes a double quote.
+- Numbers are integer literals. `true` and `false` are keywords equivalent to
+  `1` and `0`.
+- Identifiers start with a letter or `_` and may contain letters, digits, and
+  `_`.
+- Statements can be included from another file with `#include "file.azc"`.
+  The path is resolved relative to the main script and each file is included
+  only once.
+
+### Variables and scoping
+
+- Assignment with `=` creates or updates a variable:
+  ```azc
+  count = 5
+  count += 1
+  ```
+- Variables first created at top level (global scope) are global.
+- Variables first created inside a function, block, loop, or `if` body are
+  **local** to that scope. Function arguments and loop variables are local too.
+- Name lookup checks the current scope and enclosing scopes. Assigning to an
+  existing variable updates that existing variable rather than creating a new
+  one. Function scopes can see their own locals and globals, but not locals that
+  belong to a sibling or unrelated block.
+- A leading dot on a variable forces it to be a **global** variable, including
+  when used inside a function or nested block:
+  ```azc
+  makeGlobal := () {
+      .createdHere = 42
+  }
+
+  makeGlobal()
+  assert createdHere == 42
+  ```
+- A dot *after* an expression is member access instead:
+  ```azc
+  person.name = "Ada"
+  ```
+- Inside a function declared in a struct, `self` refers to that struct and
+  `self.parent` refers to the enclosing struct.
+
+### Expressions and values
+
+- Supported values include integers, strings, booleans (`0`/`1`), arrays,
+  structs, functions, and file handles. Variables are dynamically typed.
+- Arithmetic and bitwise operators:
+  `+`, `-`, `*`, `/`, `%`, `&`, `|`, `^`.
+- Comparison operators:
+  `==`, `!=`, `<`, `<=`, `>`, `>=`.
+- Compound assignments:
+  `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`.
+- Arrays use `[ ... ]` and indexing:
+  ```azc
+  values = [ 1, 2, 3 ]
+  assert values[ 1 ] == 2
+  ```
+  Trailing commas are allowed. Arrays support methods such as `push`, `pop`,
+  `count`, and `sort` (see `example/arrays.azc`).
+- Structs/objects use `{ ... }` with comma-separated fields. Fields use `=` for
+  values and `:=` for functions:
+  ```azc
+  counter = {
+      value = 0,
+      inc := () {
+          self.value = self.value + 1
+          return self.value
+      },
+  }
+  ```
+  Struct fields are accessed with `.`, including chained and nested access.
+  Structs expose `count()`.
+- `self` and `self.parent` are available in struct-declared functions.
+
+### Functions
+
+Functions are declared with `:=`:
+
+```azc
+add := ( a, b ) {
+    return a + b
+}
+
+result = add( 2, 3 )
+```
+
+- A function with no explicit `return` returns `0`.
+- Calls must match the declared argument count.
+- Some built-in functions require their return value to be used or assigned;
+  discarding such a return value is a runtime error.
+
+### Control flow
+
+- Conditionals require parentheses around the condition:
+  ```azc
+  if ( x > 0 ) {
+      // ...
+  } else if ( x == 0 ) {
+      // ...
+  } else {
+      // ...
+  }
+  ```
+- `while ( condition ) { ... }`
+- Ranges and collections can be looped over:
+  ```azc
+  // Inclusive numeric range (works in either direction)
+  for ( i : 1 .. 5 ) { ... }
+
+  // Array elements
+  for ( value : values ) { ... }
+
+  // Subrange of an array
+  for ( value : values, 2 .. 4 ) { ... }
+
+  // Slice starting at an index for a count of elements
+  for ( value : values, 2 : 4 ) { ... }
+
+  // Struct entries, exposed as entry.key and entry.value
+  for ( entry : myStruct ) { ... }
+  ```
+- The current loop index is available as `lidx`.
+- Loop bodies support `break` and `continue`.
+- `return` exits the current function; `exit code` terminates the program with
+  the given exit code.
+
+### Output and assertions
+
+- `print` writes without a trailing newline; `println` writes with one.
+- Format strings use `%0`, `%1`, ... for arguments and `%%` for a literal `%`:
+  ```azc
+  println "name = %0, age = %1", name, age
+  ```
+  Both `println "fmt", args` and `println( "fmt", args )` forms are accepted.
+- `assert condition` fails the program if the condition is false. An optional
+  format string can be supplied:
+  ```azc
+  assert result == 16
+  assert result == 16, "expected 16, got %0", result
+  ```
+
+### Modules
+
+Built-in modules are loaded with `import`:
+
+```azc
+import os
+import net
+import args
+```
+
+- `os` provides file and directory operations such as `open`, `close`,
+  `exists`, `mkdir`, `rm`, `read`, `read_line`, `read_file`, `write`,
+  `write_line`, and `file_size`.
+- `net` provides socket operations such as `init`, `quit`, `sockopen`,
+  `sockvalid`, `sockclose`, `socktimeout`, `sockname`, `bind`, `listen`,
+  `connect`, `send`, and `recv`.
+- `args` is an array of the program arguments.
+
+See the files in [`example/`](example/) for complete working examples of the
+syntax and built-in modules.

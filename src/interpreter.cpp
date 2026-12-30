@@ -64,7 +64,7 @@ static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *fla
 
 static Value process_codeblock( Interpreter *interpreter, Node *node )
 {
-	interpreter->scope_push( node->value.get_as_i32( interpreter, node ) );
+	interpreter->scope_push( node->value.get_as_i32( interpreter, node ), nullptr, node->scope );
 
 	Value value;
 
@@ -262,7 +262,7 @@ Value Interpreter::run( Node *node )
 	case NodeID::Entry:
 		{
 			// first scope is the globals
-			scope_push( node->value.get_as_i32( this, node ) );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 			data.clear();
 			Value value;
 			for ( auto child : node->children )
@@ -289,10 +289,24 @@ Value Interpreter::run( Node *node )
 		return &get_value( node );
 
 	case NodeID::GlobalIdentifier:
-		return scope[ 0 ].variables[ node->value.get_as_i32( this, node ) ];
+		{
+			Value *value = scope[ 0 ].variables[ node->value.get_as_i32( this, node ) ];
+			if ( !node->children.empty() )
+				value = chain_access( node, value );
+			if ( !value )
+				fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Variable unknown \"{}\" {}", node->value.valueString, fail_at( node ) );
+			return value;
+		}
 
 	case NodeID::LocalIdentifier:
-		return scope.back().variables[ node->value.get_as_i32( this, node ) ];
+		{
+			Value *value = &get_local_value( node );
+			if ( !node->children.empty() )
+				value = chain_access( node, value );
+			if ( !value )
+				fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Variable unknown \"{}\" {}", node->value.valueString, fail_at( node ) );
+			return value;
+		}
 
 	case NodeID::StringLiteral:
 		return node->value;
@@ -337,7 +351,19 @@ Value Interpreter::run( Node *node )
 		return run( node->left )[ run( node->right ).get_as_i64( this, node ) ];
 
 	case NodeID::Assignment:
-		return run( node->left ) = run_assignment_value( node->right );
+		{
+			Node *left = node->left;
+			if ( !left->children.empty() && ( left->type == NodeID::GlobalIdentifier || left->type == NodeID::LocalIdentifier ) )
+			{
+				Value *base = ( left->type == NodeID::GlobalIdentifier )
+					? scope[ 0 ].variables[ left->value.get_as_i32( this, left ) ]
+					: &get_local_value( left );
+				Value *value = chain_access( left, base, true );
+				*value = run_assignment_value( node->right );
+				return *value;
+			}
+			return run( left ) = run_assignment_value( node->right );
+		}
 
 	case NodeID::Operation:
 		switch ( node->token->id )
@@ -418,7 +444,7 @@ Value Interpreter::run( Node *node )
 		break;
 
 	case NodeID::DeclFunc:
-		get_or_create_value( node->left ) = node;
+		run( node->left ) = node;
 		break;
 
 	case NodeID::FunctionArgs:
@@ -441,13 +467,14 @@ Value Interpreter::run( Node *node )
 						fatal( RESULT_CODE_FUNCTION_ARG_COUNT, node, "Function wants {} args, but was given {} args.", wanted, node->children.size() );
 					}
 
-					scope_push( funcNode->value.get_as_i32( this, funcNode ), chainedDotAccess );
+					scope_push( funcNode->value.get_as_i32( this, funcNode ), chainedDotAccess, funcNode->scope );
 
 					// -- setup arguments --
 					for ( u64 argIdx = 0, argCount = node->children.size(); argIdx < argCount; ++argIdx )
 					{
 						Node *argNode = funcNode->right->children[ argIdx ];
-						get_or_create_value( data[ argNode->value.valueString ], scope.size(), argNode ) = run( node->children[ argIdx ] );
+						Value argValue = run( node->children[ argIdx ] );
+						run( argNode ) = argValue;
 					}
 
 					// -- process the codeblock of the function --
@@ -476,7 +503,7 @@ Value Interpreter::run( Node *node )
 				if ( returnUse == ReturnUse::MustAssign && node != directAssignmentTarget )
 					fatal( RESULT_CODE_RETURN_VALUE_NOT_USED, node, "The return value of this call must be assigned to a variable." );
 
-				scope_push( 0, chainedDotAccess );
+				scope_push( 0, chainedDotAccess, -1 );
 				Value inbuiltReturn = call.valueInbuiltFunc( this, *context.back(), node );
 				scope_pop();
 				inbuiltReturn.returnUse = returnUse;
@@ -574,9 +601,9 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::ForNumberRange:
 		{
-			scope_push( node->value.get_as_i32( this, node ) );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
-			Value &v = get_or_create_value( node->left );
+			Value &v = get_local_value( node->left );
 
 			i64 start = run( node->right ).get_as_i64( this, node->right );
 			i64 end = run( node->right->right ).get_as_i64( this, node->right->right );
@@ -607,9 +634,9 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::ForOfIdentifier:
 		{
-			scope_push( node->value.get_as_i32( this, node ) );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
-			Value &v = get_or_create_value( node->left );
+			Value &v = get_local_value( node->left );
 			Value &idx = get_or_create_value( "lidx" );
 			Value identifier = run( node->right );
 			Value &id = identifier.deref();
@@ -671,9 +698,9 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::ForOfIdentifierRange:
 		{
-			scope_push( node->value.get_as_i32( this, node ) );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
-			Value &v = get_or_create_value( node->left );
+			Value &v = get_local_value( node->left );
 			Value &idx = get_or_create_value( "lidx" );
 			Value identifier = run( node->right );
 			Value &id = identifier.deref();
@@ -723,9 +750,9 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::ForOfIdentifierRangeCount:
 		{
-			scope_push( node->value.get_as_i32( this, node ) );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
-			Value &v = get_or_create_value( node->left );
+			Value &v = get_local_value( node->left );
 			Value &idx = get_or_create_value( "lidx" );
 			Value identifier = run( node->right );
 			Value &id = identifier.deref();
@@ -773,7 +800,7 @@ Value Interpreter::run( Node *node )
 		{
 			if ( run( node->left ).get_as_bool( this, node->left ) )
 			{
-				scope_push( node->value.get_as_i32( this, node ) );
+				scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
 				Value &idx = get_or_create_value( "lidx" );
 				Value ret;
@@ -811,12 +838,18 @@ Value Interpreter::run( Node *node )
 	return Value();
 }
 
-Value *Interpreter::chain_access( Node *node, Value *value )
+Value *Interpreter::chain_access( Node *node, Value *value, bool create )
 {
 	if ( value->type == ValueType::Undefined )
-		return nullptr;
+	{
+		if ( !create )
+			return nullptr;
+		*value = Value( ValueType::Struct );
+	}
 
-	const char *from = node->value.valueString.c_str();
+	const char *from = ( node->token && node->token->value.type == ValueType::StringLiteral )
+		? node->token->value.valueString.c_str()
+		: node->value.valueString.c_str();
 
 	for ( auto &child : node->children )
 	{
@@ -826,7 +859,16 @@ Value *Interpreter::chain_access( Node *node, Value *value )
 
 		if ( subIter == l.map.end() )
 		{
-			fatal( RESULT_CODE_VARIABLE_UNKNOWN, "\"{}\" is not a variable in \"{}\". {}", child->value.valueString, from, fail_at( child ) );
+			if ( !create )
+				fatal( RESULT_CODE_VARIABLE_UNKNOWN, "\"{}\" is not a variable in \"{}\". {}", child->value.valueString, from, fail_at( child ) );
+			Value &sub = l.map[ child->value.valueString ];
+			if ( sub.type == ValueType::Undefined )
+				sub = Value( ValueType::Struct );
+			subIter = l.map.find( child->value.valueString );
+		}
+		else if ( create && subIter->second.type == ValueType::Undefined )
+		{
+			subIter->second = Value( ValueType::Struct );
 		}
 
 		chainedDotAccess = value;
@@ -899,6 +941,19 @@ Value &Interpreter::get_value( Node *node )
 	}
 
 	fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Variable unknown \"{}\" {}", node->value.valueString, fail_at( node ) );
+}
+
+Value &Interpreter::get_local_value( Node *node )
+{
+	i32 index = node->value.get_as_i32( this, node );
+
+	for ( i32 i = static_cast<i32>( scope.size() ) - 1; i >= 0; --i )
+	{
+		if ( scope[ i ].depth == node->scope && index >= 0 && index < static_cast<i32>( scope[ i ].variables.size() ) )
+			return *scope[ i ].variables[ index ];
+	}
+
+	fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Local variable unknown \"{}\" {}", node->value.valueString, fail_at( node ) );
 }
 
 Value &Interpreter::get_or_create_value( const char *name )
@@ -1016,21 +1071,25 @@ void Interpreter::cleanup()
 	scope.clear();
 }
 
-void Interpreter::scope_push( i32 variableCount, Value *newContext )
+void Interpreter::scope_push( i32 variableCount, Value *newContext, i32 depth )
 {
 	context.push_back( newContext );
 	scopeWatch.emplace_back();
 
 	scope.emplace_back();
+	scope.back().depth = depth;
 
 	// push all the locals needed for this scope
 	std::vector<Value *> &variables = scope.back().variables;
+	if ( variableCount < 0 )
+		variableCount = 0;
 	variables.reserve( variableCount );
 	for ( i32 i = 0; i < variableCount; ++i )
 	{
 		Value *value = new Value;
 		if ( !value )
 			fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values." );
+		value->scope = static_cast<i32>( scope.size() );
 		variables.push_back( value );
 	}
 }

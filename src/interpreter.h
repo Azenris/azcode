@@ -13,6 +13,7 @@
 struct Scope
 {
 	std::vector<Value *> variables;
+	i32 depth;
 };
 
 struct Interpreter
@@ -34,9 +35,10 @@ struct Interpreter
 	Value run( Node *node );
 	Value run_statement( Node *node );
 	Value run_assignment_value( Node *node );
-	[[nodiscard]] Value *chain_access( Node *node, Value *value );
+	[[nodiscard]] Value *chain_access( Node *node, Value *value, bool create = false );
 	[[nodiscard]] Value *get_value_if_exists( Node *node );
 	Value &get_value( Node *node );
+	Value &get_local_value( Node *node );
 	Value &get_or_create_value( const char *name );
 	Value &get_or_create_value( std::vector<Value*> &values, i32 valueScope, Node *node );
 	Value &get_or_create_value( Node *node );
@@ -44,7 +46,7 @@ struct Interpreter
 
 	void cleanup();
 
-	void scope_push( i32 variableCount = 0, Value *newContext = nullptr );
+	void scope_push( i32 variableCount = 0, Value *newContext = nullptr, i32 depth = -1 );
 	void scope_pop();
 
 	void expect_arg( const char *name, Node *args, i32 expect );

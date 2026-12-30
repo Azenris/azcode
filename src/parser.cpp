@@ -121,8 +121,13 @@ static bool fold_constants( Node *node )
 
 // Forward Decl
 static Node *parser_parse( Parser *parser );
-static Node *parser_parse_identifier_assign( Parser *parser, IdentifierType identifierType );
-static Node *parser_parse_identifier( Parser *parser, Node **identiferNode = nullptr );
+static Node *parser_parse_identifier_assign( Parser *parser, IdentifierType identifierType, i32 depth );
+static Node *parser_parse_identifier( Parser *parser, Node **identiferNode = nullptr, IdentifierType identifierType = IdentifierType::Unknown, i32 depth = -1 );
+
+static i32 parser_scope_depth( Parser *parser )
+{
+	return parser->scope.empty() ? 0 : static_cast<i32>( parser->scope.size() ) - 1;
+}
 
 static Node *new_node( Parser *parser, NodeID type, Token *token )
 {
@@ -134,7 +139,7 @@ static Node *new_node( Parser *parser, NodeID type, Token *token )
 	node->value = token ? token->value : nullptr;
 	node->left = nullptr;
 	node->right = nullptr;
-	node->scope = parser->scope.size();
+	node->scope = parser_scope_depth( parser );
 	return node;
 }
 
@@ -267,7 +272,7 @@ static Node *parser_parse_func_decl_args( Parser *parser, Node *node )
 
 	if ( parser->token->id != TokenID::ParenClose )
 	{
-		args->children.push_back( parser_parse( parser ) );
+		args->children.push_back( parser_parse_identifier( parser, nullptr, IdentifierType::Local ) );
 		parser_ignore( parser, TokenID::NewLine );
 
 		while ( parser->token->id == TokenID::Comma )
@@ -276,7 +281,7 @@ static Node *parser_parse_func_decl_args( Parser *parser, Node *node )
 			parser_ignore( parser, TokenID::NewLine );
 			if ( parser->token->id == TokenID::ParenClose )
 				break;
-			args->children.push_back( parser_parse( parser ) );
+			args->children.push_back( parser_parse_identifier( parser, nullptr, IdentifierType::Local ) );
 			parser_ignore( parser, TokenID::NewLine );
 		}
 	}
@@ -315,18 +320,11 @@ static void parser_parse_func_args( Parser *parser, Node *node )
 	parser_consume( parser, TokenID::ParenClose );
 }
 
-static Node *parser_parse_codeblock( Parser *parser, Node *node, bool functionBLock = false )
+static void parser_parse_codeblock_contents( Parser *parser, Node *node )
 {
-	parser->scope.emplace_back( node, functionBLock );
-
-	Node *args = nullptr;
-	if ( functionBLock )
-		args = parser_parse_func_decl_args( parser, node );
-
 	parser_ignore( parser, TokenID::NewLine );
 	parser_consume( parser, TokenID::BraceOpen );
 	parser_ignore( parser, TokenID::NewLine );
-
 
 	while ( parser->token->id != TokenID::BraceClose )
 	{
@@ -335,9 +333,25 @@ static Node *parser_parse_codeblock( Parser *parser, Node *node, bool functionBL
 	}
 
 	parser_consume( parser, TokenID::BraceClose );
+}
 
+static void parser_pop_scope( Parser *parser )
+{
 	parser->scope.back().node->value = static_cast<i32>( parser->scope.back().variables.size() );
 	parser->scope.pop_back();
+}
+
+static Node *parser_parse_codeblock( Parser *parser, Node *node, bool functionBLock = false )
+{
+	parser->scope.emplace_back( node, functionBLock );
+	node->scope = parser_scope_depth( parser );
+
+	Node *args = nullptr;
+	if ( functionBLock )
+		args = parser_parse_func_decl_args( parser, node );
+
+	parser_parse_codeblock_contents( parser, node );
+	parser_pop_scope( parser );
 
 	return args;
 }
@@ -502,8 +516,11 @@ static Node *parser_parse_keyword( Parser *parser )
 	case KeywordID::For:
 		{
 			Node *node = new_node( parser, NodeID::ForNumberRange, token );
+			parser->scope.emplace_back( node, false );
+			node->scope = parser_scope_depth( parser );
+
 			parser_consume( parser, TokenID::ParenOpen );
-			node->left = parser_parse_identifier( parser );
+			node->left = parser_parse_identifier( parser, nullptr, IdentifierType::Local );
 			parser_consume( parser, TokenID::Colon );
 
 			Node *first = parser_parse( parser );
@@ -541,7 +558,8 @@ static Node *parser_parse_keyword( Parser *parser )
 			}
 
 			parser_consume( parser, TokenID::ParenClose );
-			parser_parse_codeblock( parser, node );
+			parser_parse_codeblock_contents( parser, node );
+			parser_pop_scope( parser );
 			return node;
 		}
 		break;
@@ -591,7 +609,7 @@ static Node *parser_parse_struct_decl( Parser *parser )
 
 	if ( parser->token->id != TokenID::BraceClose )
 	{
-		node->children.push_back( parser_parse_identifier_assign( parser, IdentifierType::StructMember ) );
+		node->children.push_back( parser_parse_identifier_assign( parser, IdentifierType::StructMember, parser_scope_depth( parser ) ) );
 		parser_ignore( parser, TokenID::NewLine );
 
 		while ( parser->token->id == TokenID::Comma )
@@ -600,7 +618,7 @@ static Node *parser_parse_struct_decl( Parser *parser )
 			parser_ignore( parser, TokenID::NewLine );
 			if ( parser->token->id == TokenID::BraceClose )
 				break;
-			node->children.push_back( parser_parse_identifier_assign( parser, IdentifierType::StructMember ) );
+			node->children.push_back( parser_parse_identifier_assign( parser, IdentifierType::StructMember, parser_scope_depth( parser ) ) );
 			parser_ignore( parser, TokenID::NewLine );
 		}
 	}
@@ -610,56 +628,99 @@ static Node *parser_parse_struct_decl( Parser *parser )
 	return node;
 }
 
-static i32 parser_find_identifier( Parser *parser, Node *node )
+static i32 parser_find_identifier( Parser *parser, Node *node, i32 *indexOut )
 {
 	i32 scopeIdx = static_cast<i32>( parser->scope.size() ) - 1;
 
 	while ( scopeIdx >= 0 )
 	{
-		ParserScope &scope = parser->scope[ scopeIdx-- ];
+		ParserScope &scope = parser->scope[ scopeIdx ];
 		std::unordered_map<std::string, i32> &vars = scope.variables;
 
 		if ( auto iter = vars.find( node->value.valueString ); iter != vars.end() )
-			return iter->second;
+		{
+			*indexOut = iter->second;
+			return scopeIdx;
+		}
 
 		if ( scope.functionBLock )
 		{
 			// globals should always be checked if they didn't already
-			if ( scopeIdx == -1 )
+			if ( scopeIdx == 0 )
 				return -1;
 			scopeIdx = 0;
+			continue;
 		}
+
+		--scopeIdx;
 	}
 
 	return -1;
 }
 
-static Node *parser_index_identifier( Parser *parser, Node *node, IdentifierType identifierType, i32 depth )
+static Node *parser_index_identifier( Parser *parser, Node *node, IdentifierType identifierType, i32 depth, bool createIfMissing )
 {
-	if ( identifierType == IdentifierType::Unknown )
-		identifierType = ( depth == 0 ? IdentifierType::Global : IdentifierType::Local );
-
 	// struct members cannot be indexed, they are map lookups in LWOs
 	if ( identifierType == IdentifierType::StructMember )
 		return node;
 
-	i32 index = parser_find_identifier( parser, node );
+	if ( depth < 0 )
+		depth = parser_scope_depth( parser );
 
-	if ( index != -1 )
+	i32 scopeIdx = -1;
+	i32 index = -1;
+
+	if ( identifierType == IdentifierType::Local )
 	{
-		node->type = NodeID::GlobalIdentifier;
-		node->value = index;
+		// Explicit local declarations always bind in the current scope.
+		auto iter = parser->scope[ depth ].variables.find( node->value.valueString );
+		if ( iter != parser->scope[ depth ].variables.end() )
+		{
+			scopeIdx = depth;
+			index = iter->second;
+		}
+		else if ( createIfMissing )
+		{
+			scopeIdx = depth;
+			index = static_cast<i32>( parser->scope[ depth ].variables.size() );
+			parser->scope[ depth ].variables.insert( { node->value.valueString, index } );
+		}
+	}
+	else if ( identifierType == IdentifierType::Global )
+	{
+		auto iter = parser->scope[ 0 ].variables.find( node->value.valueString );
+		if ( iter != parser->scope[ 0 ].variables.end() )
+		{
+			scopeIdx = 0;
+			index = iter->second;
+		}
+		else if ( createIfMissing )
+		{
+			scopeIdx = 0;
+			index = static_cast<i32>( parser->scope[ 0 ].variables.size() );
+			parser->scope[ 0 ].variables.insert( { node->value.valueString, index } );
+		}
 	}
 	else
 	{
-		i32 scope;
-		if ( identifierType == IdentifierType::Global )
-			scope = 0;
-		else
-			scope = static_cast<i32>( parser->scope.size() - 1 );
-		std::unordered_map<std::string, i32> &vars = parser->scope[ scope ].variables;
-		index = vars.size();
-		vars.insert( { node->value.valueString, index } );
+		scopeIdx = parser_find_identifier( parser, node, &index );
+
+		if ( scopeIdx == -1 && createIfMissing )
+		{
+			// Variables created at the top level are globals, everything
+			// nested inside a block/function is local to that scope.
+			identifierType = ( depth == 0 ? IdentifierType::Global : IdentifierType::Local );
+			scopeIdx = ( identifierType == IdentifierType::Global ? 0 : depth );
+			index = static_cast<i32>( parser->scope[ scopeIdx ].variables.size() );
+			parser->scope[ scopeIdx ].variables.insert( { node->value.valueString, index } );
+		}
+	}
+
+	if ( scopeIdx != -1 )
+	{
+		node->type = ( scopeIdx == 0 ? NodeID::GlobalIdentifier : NodeID::LocalIdentifier );
+		node->scope = scopeIdx;
+		node->value = index;
 	}
 
 	return node;
@@ -670,7 +731,7 @@ static Node *parser_parse_identifier_assign( Parser *parser, IdentifierType iden
 	Token *token = parser_consume( parser, TokenID::Identifier );
 	Node *node = new_node( parser, NodeID::Identifier, token );
 
-	node = parser_index_identifier( parser, node, identifierType, depth );
+	node = parser_index_identifier( parser, node, identifierType, depth, true );
 	
 	switch ( parser->token->id )
 	{
@@ -724,6 +785,8 @@ static Node *parse_parse_dot_access( Parser *parser, Node *node )
 			{
 			case NodeID::Identifier:
 			case NodeID::CreateIdentifier:
+			case NodeID::GlobalIdentifier:
+			case NodeID::LocalIdentifier:
 				idNode->children.push_back( new_node( parser, NodeID::Identifier, token ) );
 				break;
 
@@ -744,7 +807,11 @@ static Node *parse_parse_dot_access( Parser *parser, Node *node )
 
 static Node *parser_parse_identifier_use( Parser *parser, Node *node, IdentifierType identifierType, i32 depth )
 {
-	node = parser_index_identifier( parser, node, identifierType, depth );
+	bool createIfMissing = ( identifierType != IdentifierType::Unknown )
+		|| parser->token->id == TokenID::Assign
+		|| parser->token->id == TokenID::ColonAssign;
+
+	node = parser_index_identifier( parser, node, identifierType, depth, createIfMissing );
 	node = parse_parse_dot_access( parser, node );
 
 	switch ( parser->token->id )
@@ -783,7 +850,7 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node, Identifier
 			Node *func = new_node( parser, NodeID::FunctionCall, parser->token );
 			func->left = node;
 			parser_parse_func_args( parser, func );
-			return func;
+			node = func;
 		}
 		break;
 
@@ -796,7 +863,7 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node, Identifier
 			accessor->right = parser_parse( parser );
 			parser_ignore( parser, TokenID::NewLine );
 			parser_consume( parser, TokenID::SquareClose );
-			return accessor;
+			node = accessor;
 		}
 		break;
 
@@ -826,8 +893,11 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node, Identifier
 	return node;
 }
 
-static Node *parser_parse_identifier( Parser *parser, Node **identiferNode )
+static Node *parser_parse_identifier( Parser *parser, Node **identiferNode, IdentifierType identifierType, i32 depth )
 {
+	if ( depth < 0 )
+		depth = parser_scope_depth( parser );
+
 	Token *token = parser_consume( parser, TokenID::Identifier );
 	Node *node = new_node( parser, NodeID::Identifier, token );
 
@@ -836,7 +906,7 @@ static Node *parser_parse_identifier( Parser *parser, Node **identiferNode )
 
 	parser_ignore( parser, TokenID::NewLine );
 
-	return parser_parse_identifier_use( parser, node );
+	return parser_parse_identifier_use( parser, node, identifierType, depth );
 }
 
 static Node *parser_parse_stringliteral( Parser *parser )
@@ -998,6 +1068,9 @@ static Node *parser_parse_parenopen( Parser *parser )
 {
 	Token *token = parser_consume( parser, TokenID::ParenOpen );
 	Node *node = new_node( parser, NodeID::Block, token );
+	// Parenthesised expressions are not a lexical scope of their own.
+	node->scope = -1;
+	node->value = static_cast<i32>( 0 );
 
 	parser_ignore( parser, TokenID::NewLine );
 
@@ -1068,10 +1141,9 @@ static Node *parser_parse_period( Parser *parser )
 	Token *token = parser_consume( parser, TokenID::Period );
 	if ( parser->token->id == TokenID::Identifier )
 	{
-		// local variables
+		// global variables
 		Node *identiferNode;
-		Node *node = parser_parse_identifier( parser, &identiferNode );
-		identiferNode->scope = -1;
+		Node *node = parser_parse_identifier( parser, &identiferNode, IdentifierType::Global );
 		return node;
 	}
 	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected period token( {} ).", *parser->token );
