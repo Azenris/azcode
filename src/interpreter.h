@@ -10,13 +10,18 @@
 #include "parser.h"
 #include "value.h"
 
+struct Scope
+{
+	std::vector<Value *> variables;
+};
+
 struct Interpreter
 {
 	using ValueMap = std::unordered_map<std::string, std::vector<Value*>>;
 
 	ValueMap data;
 	std::vector<std::vector<std::string>> scopeWatch;
-	i32 scope;
+	std::vector<Scope> scope;
 	Value *chainedDotAccess;
 	std::vector<Value *> context;
 	std::vector<std::string> filenames;
@@ -39,7 +44,7 @@ struct Interpreter
 
 	void cleanup();
 
-	void scope_push( Value *newContext = nullptr );
+	void scope_push( i32 variableCount = 0, Value *newContext = nullptr );
 	void scope_pop();
 
 	void expect_arg( const char *name, Node *args, i32 expect );

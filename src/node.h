@@ -23,12 +23,20 @@ constexpr NodeType NodeTypes[] =
 		.name = "Block",
 	},
 	{
+		.id = NodeID::CreateIdentifier,
+		.name = "CreateIdentifier",
+	},
+	{
 		.id = NodeID::Identifier,
 		.name = "Identifier",
 	},
 	{
-		.id = NodeID::CreateIdentifier,
-		.name = "CreateIdentifier",
+		.id = NodeID::GlobalIdentifier,
+		.name = "GlobalIdentifier",
+	},
+	{
+		.id = NodeID::LocalIdentifier,
+		.name = "LocalIdentifier",
 	},
 	{
 		.id = NodeID::StringLiteral,

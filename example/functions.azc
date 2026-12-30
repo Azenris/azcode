@@ -23,3 +23,14 @@ func4 := ( arg1 ) {
 result = test + test2 + func4( 1 )
 
 assert result == 16
+
+func5 := () {
+	.test =	{
+		local = {
+			lwo = 5,
+		},
+	}
+	return test.local.lwo
+}
+
+assert func5() == 5

@@ -8,6 +8,21 @@
 #include "token.h"
 #include "node.h"
 
+struct ParserScope
+{
+	Node *node;
+	bool functionBLock;
+	std::unordered_map<std::string, i32> variables;
+};
+
+enum class IdentifierType
+{
+	Unknown,
+	Global,
+	Local,
+	StructMember,
+};
+
 struct Parser
 {
 	void run( std::vector<Token> tokens );
@@ -16,8 +31,8 @@ struct Parser
 	std::vector<Token> tokens;
 	Token *token;
 	i32 tokenIndex;
-	i32 scope;
 	Node *root;
+	std::vector<ParserScope> scope;
 };
 
 struct Arg

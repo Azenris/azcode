@@ -121,7 +121,7 @@ static bool fold_constants( Node *node )
 
 // Forward Decl
 static Node *parser_parse( Parser *parser );
-static Node *parser_parse_identifier_assign( Parser *parser );
+static Node *parser_parse_identifier_assign( Parser *parser, IdentifierType identifierType );
 static Node *parser_parse_identifier( Parser *parser, Node **identiferNode = nullptr );
 
 static Node *new_node( Parser *parser, NodeID type, Token *token )
@@ -134,7 +134,7 @@ static Node *new_node( Parser *parser, NodeID type, Token *token )
 	node->value = token ? token->value : nullptr;
 	node->left = nullptr;
 	node->right = nullptr;
-	node->scope = parser->scope;
+	node->scope = parser->scope.size();
 	return node;
 }
 
@@ -257,10 +257,8 @@ static Node *parser_parse_operator( Parser *parser, Node *node )
 	return node;
 }
 
-static Node *parser_parse_func_decl_args( Parser *parser )
+static Node *parser_parse_func_decl_args( Parser *parser, Node *node )
 {
-	parser->scope += 1;
-
 	Node *args = new_node( parser, NodeID::FunctionArgs, nullptr );
 
 	parser_ignore( parser, TokenID::NewLine );
@@ -291,8 +289,6 @@ static Node *parser_parse_func_decl_args( Parser *parser )
 		args = nullptr;
 	}
 
-	parser->scope -= 1;
-
 	return args;
 }
 
@@ -319,13 +315,18 @@ static void parser_parse_func_args( Parser *parser, Node *node )
 	parser_consume( parser, TokenID::ParenClose );
 }
 
-static void parser_parse_codeblock( Parser *parser, Node *node )
+static Node *parser_parse_codeblock( Parser *parser, Node *node, bool functionBLock = false )
 {
-	parser->scope += 1;
+	parser->scope.emplace_back( node, functionBLock );
+
+	Node *args = nullptr;
+	if ( functionBLock )
+		args = parser_parse_func_decl_args( parser, node );
 
 	parser_ignore( parser, TokenID::NewLine );
 	parser_consume( parser, TokenID::BraceOpen );
 	parser_ignore( parser, TokenID::NewLine );
+
 
 	while ( parser->token->id != TokenID::BraceClose )
 	{
@@ -335,7 +336,10 @@ static void parser_parse_codeblock( Parser *parser, Node *node )
 
 	parser_consume( parser, TokenID::BraceClose );
 
-	parser->scope -= 1;
+	parser->scope.back().node->value = static_cast<i32>( parser->scope.back().variables.size() );
+	parser->scope.pop_back();
+
+	return args;
 }
 
 static Node *parser_parse_keyword( Parser *parser )
@@ -587,7 +591,7 @@ static Node *parser_parse_struct_decl( Parser *parser )
 
 	if ( parser->token->id != TokenID::BraceClose )
 	{
-		node->children.push_back( parser_parse_identifier_assign( parser ) );
+		node->children.push_back( parser_parse_identifier_assign( parser, IdentifierType::StructMember ) );
 		parser_ignore( parser, TokenID::NewLine );
 
 		while ( parser->token->id == TokenID::Comma )
@@ -596,7 +600,7 @@ static Node *parser_parse_struct_decl( Parser *parser )
 			parser_ignore( parser, TokenID::NewLine );
 			if ( parser->token->id == TokenID::BraceClose )
 				break;
-			node->children.push_back( parser_parse_identifier_assign( parser ) );
+			node->children.push_back( parser_parse_identifier_assign( parser, IdentifierType::StructMember ) );
 			parser_ignore( parser, TokenID::NewLine );
 		}
 	}
@@ -606,11 +610,68 @@ static Node *parser_parse_struct_decl( Parser *parser )
 	return node;
 }
 
-static Node *parser_parse_identifier_assign( Parser *parser )
+static i32 parser_find_identifier( Parser *parser, Node *node )
+{
+	i32 scopeIdx = static_cast<i32>( parser->scope.size() ) - 1;
+
+	while ( scopeIdx >= 0 )
+	{
+		ParserScope &scope = parser->scope[ scopeIdx-- ];
+		std::unordered_map<std::string, i32> &vars = scope.variables;
+
+		if ( auto iter = vars.find( node->value.valueString ); iter != vars.end() )
+			return iter->second;
+
+		if ( scope.functionBLock )
+		{
+			// globals should always be checked if they didn't already
+			if ( scopeIdx == -1 )
+				return -1;
+			scopeIdx = 0;
+		}
+	}
+
+	return -1;
+}
+
+static Node *parser_index_identifier( Parser *parser, Node *node, IdentifierType identifierType, i32 depth )
+{
+	if ( identifierType == IdentifierType::Unknown )
+		identifierType = ( depth == 0 ? IdentifierType::Global : IdentifierType::Local );
+
+	// struct members cannot be indexed, they are map lookups in LWOs
+	if ( identifierType == IdentifierType::StructMember )
+		return node;
+
+	i32 index = parser_find_identifier( parser, node );
+
+	if ( index != -1 )
+	{
+		node->type = NodeID::GlobalIdentifier;
+		node->value = index;
+	}
+	else
+	{
+		i32 scope;
+		if ( identifierType == IdentifierType::Global )
+			scope = 0;
+		else
+			scope = static_cast<i32>( parser->scope.size() - 1 );
+		std::unordered_map<std::string, i32> &vars = parser->scope[ scope ].variables;
+		index = vars.size();
+		vars.insert( { node->value.valueString, index } );
+	}
+
+	return node;
+}
+
+static Node *parser_parse_identifier_assign( Parser *parser, IdentifierType identifierType, i32 depth )
 {
 	Token *token = parser_consume( parser, TokenID::Identifier );
 	Node *node = new_node( parser, NodeID::Identifier, token );
 
+	node = parser_index_identifier( parser, node, identifierType, depth );
+	
 	switch ( parser->token->id )
 	{
 	case TokenID::Assign:
@@ -632,8 +693,7 @@ static Node *parser_parse_identifier_assign( Parser *parser )
 			token = parser_consume( parser, TokenID::ColonAssign );
 			Node *declFunc = new_node( parser, NodeID::DeclFunc, token );
 			declFunc->left = node;
-			declFunc->right = parser_parse_func_decl_args( parser );
-			parser_parse_codeblock( parser, declFunc );
+			declFunc->right = parser_parse_codeblock( parser, declFunc, true );
 			add_return_if_needed( parser, declFunc );
 			return declFunc;
 		}
@@ -682,8 +742,9 @@ static Node *parse_parse_dot_access( Parser *parser, Node *node )
 	return idNode;
 }
 
-static Node *parser_parse_identifier_use( Parser *parser, Node *node )
+static Node *parser_parse_identifier_use( Parser *parser, Node *node, IdentifierType identifierType, i32 depth )
 {
+	node = parser_index_identifier( parser, node, identifierType, depth );
 	node = parse_parse_dot_access( parser, node );
 
 	switch ( parser->token->id )
@@ -711,8 +772,7 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node )
 			Token *token = parser_consume( parser, TokenID::ColonAssign );
 			Node *declFunc = new_node( parser, NodeID::DeclFunc, token );
 			declFunc->left = node;
-			declFunc->right = parser_parse_func_decl_args( parser );
-			parser_parse_codeblock( parser, declFunc );
+			declFunc->right = parser_parse_codeblock( parser, declFunc, true );
 			add_return_if_needed( parser, declFunc );
 			return declFunc;
 		}
@@ -723,7 +783,7 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node )
 			Node *func = new_node( parser, NodeID::FunctionCall, parser->token );
 			func->left = node;
 			parser_parse_func_args( parser, func );
-			return parser_parse_identifier_use( parser, func );
+			return func;
 		}
 		break;
 
@@ -736,7 +796,7 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node )
 			accessor->right = parser_parse( parser );
 			parser_ignore( parser, TokenID::NewLine );
 			parser_consume( parser, TokenID::SquareClose );
-			return parser_parse_identifier_use( parser, accessor );
+			return accessor;
 		}
 		break;
 
@@ -960,23 +1020,8 @@ static Node *parser_parse_parenclose( Parser *parser )
 
 static Node *parser_parse_braceopen( Parser *parser )
 {
-	parser->scope += 1;
-
-	Token *token = parser_consume( parser, TokenID::BraceOpen );
-	Node *node = new_node( parser, NodeID::Block, token );
-
-	parser_ignore( parser, TokenID::NewLine );
-
-	while ( parser->token->id != TokenID::BraceClose )
-	{
-		node->children.push_back( parser_parse( parser ) );
-		parser_ignore( parser, TokenID::NewLine );
-	}
-
-	parser_consume( parser, TokenID::BraceClose );
-
-	parser->scope -= 1;
-
+	Node *node = new_node( parser, NodeID::Block, parser->token );
+	parser_parse_codeblock( parser, node );
 	return node;
 }
 
@@ -1148,9 +1193,11 @@ void Parser::run( std::vector<Token> tokensIn )
 {
 	tokens = std::move( tokensIn );
 	tokenIndex = 0;
-	scope = 0;
 	token = &tokens[ tokenIndex ];
 	root = new_node( this, NodeID::Entry, nullptr );
+
+	// global scope
+	scope.emplace_back( root );
 
 	if ( false )
 	{
@@ -1174,6 +1221,8 @@ void Parser::run( std::vector<Token> tokensIn )
 
 	add_return_if_needed( this, root );
 	fold_constants( root );
+
+	root->value = static_cast<i32>( scope.back().variables.size() );
 }
 
 void Parser::cleanup()
@@ -1184,4 +1233,6 @@ void Parser::cleanup()
 
 	delete_node_tree( root );
 	root = nullptr;
+
+	scope.clear();
 }

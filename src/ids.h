@@ -74,8 +74,10 @@ enum class NodeID
 {
 	Entry,
 	Block,
-	Identifier,
 	CreateIdentifier,
+	Identifier,
+	GlobalIdentifier,
+	LocalIdentifier,
 	StringLiteral,
 	Number,
 	CreateStruct,
