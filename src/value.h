@@ -210,6 +210,9 @@ enum ToIntResult
 [[nodiscard]] ToIntResult to_int( i64 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
 [[nodiscard]] ToIntResult to_int( u64 *value, char const *str, char **endOut = nullptr, i32 base = 0 );
 
+[[nodiscard]] ToIntResult parse_integer_literal( i32 *value, char const *str, char **endOut = nullptr );
+[[nodiscard]] ToIntResult parse_integer_literal( i64 *value, char const *str, char **endOut = nullptr );
+
 // --------------------------------------------------------------------
 
 template <>

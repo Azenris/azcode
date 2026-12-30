@@ -43,6 +43,23 @@ assert ( 0 - 17 ) / 5 == 0 - 3
 assert ( 0 - 17 ) % 5 == 0 - 2
 assert negative + 42 == 0
 
+// Hexadecimal and binary integer literals.
+assert 0x0 == 0
+assert 0x7 == 7
+assert 0x10 == 16
+assert 0x7F == 127
+assert 0xFF == 255
+assert 0X2A == 42
+assert 0x100000000 == 4294967296
+assert 0b0 == 0
+assert 0b1 == 1
+assert 0b101010 == 42
+assert 0b11111111 == 255
+assert 0B1000 == 8
+assert 0b100000000000000000000000000000000 == 4294967296
+assert 0x7 + 0b100 == 11
+assert ( 0xF0 & 0b11001111 ) == 0b11000000
+
 // Booleans are integer values 0 and 1.
 boolTrue = true
 boolFalse = false
@@ -95,6 +112,22 @@ assert numberString % 3 == "1"
 assert numberString < 11
 assert numberString > otherString
 assert numberString + otherString == "19"
+
+// Numeric strings also support hexadecimal and binary prefixes.
+hexString = "0x10"
+binaryString = "0b11111111"
+assert hexString + 1 == "17"
+assert binaryString - 255 == "0"
+assert hexString * 2 == "32"
+assert binaryString / 5 == "51"
+assert hexString > otherString
+smallHexString = "0x7"
+smallBinaryString = "0b101"
+assert smallHexString + 1 == "8"
+assert smallBinaryString + 1 == "6"
+values = [ 10, 20, 30 ]
+assert values[ "0x1" ] == 20
+assert values[ "0b10" ] == 30
 
 // Arrays: literals, indexing, copying, methods, sorting, and nesting.
 emptyArray = []

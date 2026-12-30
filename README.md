@@ -87,8 +87,10 @@ To clean build output, use `clean.sh` or `clean.bat`.
   may be nested).
 - Strings use double quotes: `"hello"`. Strings may span multiple lines, and
   `\"` escapes a double quote.
-- Numbers are integer literals. `true` and `false` are keywords equivalent to
-  `1` and `0`.
+- Numbers are integer literals. Decimal numbers are written normally, while
+  hexadecimal literals use the `0x` prefix (for example `0x7F`) and binary
+  literals use the `0b` prefix (for example `0b11111111`). `true` and `false`
+  are keywords equivalent to `1` and `0`.
 - Identifiers start with a letter or `_` and may contain letters, digits, and
   `_`.
 - Statements can be included from another file with `#include "file.azc"`.

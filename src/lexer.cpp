@@ -130,13 +130,13 @@ static Token next_token( Lexer *lexer, Token *lastToken )
 			i64 number;
 			char *end;
 
-			if ( to_int( &number, lexer->txt, &end ) == ToIntResult::Success )
+			if ( parse_integer_literal( &number, lexer->txt, &end ) == ToIntResult::Success )
 			{
 				lexer->txt = end;
 				return { .id = TokenID::Number, .value = number, .line = lexer->line, .file = lexer->file };
 			}
 
-			lexer_fatal( RESULT_CODE_CANNOT_CONVERT_TO_INT, "Could not convert value to i32 ( {} ).", lexer->txt );
+			lexer_fatal( RESULT_CODE_CANNOT_CONVERT_TO_INT, "Could not convert value to i64 ( {} ).", lexer->txt );
 		}
 
 		switch ( c )

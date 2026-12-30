@@ -1,17 +1,13 @@
 
 #include <iostream>
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <climits>
 #include <cstdlib>
 
 #include "value.h"
 #include "interpreter.h"
-
-[[nodiscard]] static i64 stoll_i64( const std::string &str )
-{
-	return static_cast<i64>( std::stoll( str ) );
-}
 
 [[noreturn]] static void value_fatal( RESULT_CODE resultCode, const char *message )
 {
@@ -49,6 +45,14 @@ template <typename... T>
 {
 	con::println( stderr, "[Value] {} {}", std::format( fmt, std::forward<T>( args )...), interpreter->fail_at( node ) );
 	exit( resultCode );
+}
+
+[[nodiscard]] static i64 stoll_i64( const std::string &str )
+{
+	i64 value;
+	if ( parse_integer_literal( &value, str.c_str() ) != ToIntResult::Success )
+		value_fatal( RESULT_CODE_CANNOT_CONVERT_TO_INT, "Could not convert value to i64 ( {} ).", str );
+	return value;
 }
 
 Value::Value( ValueType type )
@@ -171,7 +175,7 @@ i32 Value::get_as_i32( Interpreter *interpreter, Node *node )
 			if ( valueString.empty() )
 				return 0;
 			i32 idx;
-			if ( to_int( &idx, valueString.c_str() ) == ToIntResult::Success )
+			if ( parse_integer_literal( &idx, valueString.c_str() ) == ToIntResult::Success )
 			{
 				return idx;
 			}
@@ -204,7 +208,7 @@ i64 Value::get_as_i64( Interpreter *interpreter, Node *node )
 			if ( valueString.empty() )
 				return 0;
 			i64 idx;
-			if ( to_int( &idx, valueString.c_str() ) == ToIntResult::Success )
+			if ( parse_integer_literal( &idx, valueString.c_str() ) == ToIntResult::Success )
 			{
 				return idx;
 			}
@@ -820,5 +824,111 @@ ToIntResult to_int( u64 *value, char const *str, char **endOut, i32 base )
 	if ( end == str )
 		return ToIntResult::Failed;
 	*value = l;
+	return ToIntResult::Success;
+}
+
+static ToIntResult parse_prefixed_integer( char const *str, i32 base, u64 limit, u64 *valueOut, char **endOut )
+{
+	char const *cursor = str;
+	u64 value = 0;
+
+	while ( true )
+	{
+		char c = *cursor;
+		i32 digit = -1;
+
+		if ( c >= '0' && c <= '9' )
+			digit = c - '0';
+		else if ( c >= 'a' && c <= 'f' )
+			digit = c - 'a' + 10;
+		else if ( c >= 'A' && c <= 'F' )
+			digit = c - 'A' + 10;
+
+		if ( digit < 0 || digit >= base )
+			break;
+
+		u64 udigit = static_cast<u64>( digit );
+		if ( value > ( limit - udigit ) / static_cast<u64>( base ) )
+			return ToIntResult::Overflow;
+
+		value = value * static_cast<u64>( base ) + udigit;
+		++cursor;
+	}
+
+	if ( cursor == str )
+		return ToIntResult::Failed;
+
+	if ( endOut )
+		*endOut = const_cast<char *>( cursor );
+	*valueOut = value;
+	return ToIntResult::Success;
+}
+
+ToIntResult parse_integer_literal( i32 *value, char const *str, char **endOut )
+{
+	i64 v;
+	ToIntResult result = parse_integer_literal( &v, str, endOut );
+	if ( result != ToIntResult::Success )
+		return result;
+	if ( v > INT32_MAX )
+		return ToIntResult::Overflow;
+	if ( v < INT32_MIN )
+		return ToIntResult::Underflow;
+	*value = static_cast<i32>( v );
+	return ToIntResult::Success;
+}
+
+ToIntResult parse_integer_literal( i64 *value, char const *str, char **endOut )
+{
+	char const *cursor = str;
+	while ( std::isspace( static_cast<unsigned char>( *cursor ) ) )
+		++cursor;
+
+	bool negative = false;
+	if ( *cursor == '-' )
+	{
+		negative = true;
+		++cursor;
+	}
+	else if ( *cursor == '+' )
+	{
+		++cursor;
+	}
+
+	i32 base = 0;
+	if ( cursor[ 0 ] == '0' && ( cursor[ 1 ] == 'x' || cursor[ 1 ] == 'X' ) )
+		base = 16;
+	else if ( cursor[ 0 ] == '0' && ( cursor[ 1 ] == 'b' || cursor[ 1 ] == 'B' ) )
+		base = 2;
+
+	if ( base == 0 )
+		return to_int( value, str, endOut, 0 );
+
+	u64 limit = negative ? static_cast<u64>( LLONG_MAX ) + 1 : static_cast<u64>( LLONG_MAX );
+	u64 magnitude;
+	char *end;
+	ToIntResult result = parse_prefixed_integer( cursor + 2, base, limit, &magnitude, &end );
+	if ( result != ToIntResult::Success )
+	{
+		if ( result == ToIntResult::Overflow )
+			return negative ? ToIntResult::Underflow : ToIntResult::Overflow;
+		return result;
+	}
+
+	if ( endOut )
+		*endOut = end;
+
+	if ( negative )
+	{
+		if ( magnitude == static_cast<u64>( LLONG_MAX ) + 1 )
+			*value = LLONG_MIN;
+		else
+			*value = -static_cast<i64>( magnitude );
+	}
+	else
+	{
+		*value = static_cast<i64>( magnitude );
+	}
+
 	return ToIntResult::Success;
 }
