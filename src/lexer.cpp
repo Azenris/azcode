@@ -544,12 +544,13 @@ static Token next_token( Lexer *lexer, Token *lastToken )
 
 void Lexer::run( std::string filename, std::string data )
 {
-	tokens.clear();
+	cleanup();
+
 	tokens.reserve( 65536 );
 	txt = data.c_str();
 	str.reserve( 512 );
 
-	filenames.push_back( filename );
+	filenames.push_back( std::move( filename ) );
 
 	line = 1;
 	file = 0;
@@ -571,7 +572,9 @@ void Lexer::run( std::string filename, std::string data )
 void Lexer::cleanup()
 {
 	tokens.clear();
+	filenames.clear();
 	txt = nullptr;
 	str.clear();
 	line = 0;
+	file = 0;
 }

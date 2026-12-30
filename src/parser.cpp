@@ -124,6 +124,7 @@ static bool fold_constants( Node *node )
 static Node *parser_parse( Parser *parser );
 static Node *parser_parse_identifier_assign( Parser *parser, IdentifierType identifierType, i32 depth );
 static Node *parser_parse_identifier( Parser *parser, Node **identiferNode = nullptr, IdentifierType identifierType = IdentifierType::Unknown, i32 depth = -1 );
+static Node *parser_index_identifier( Parser *parser, Node *node, IdentifierType identifierType, i32 depth, bool createIfMissing );
 
 static i32 parser_scope_depth( Parser *parser )
 {
@@ -342,10 +343,30 @@ static void parser_pop_scope( Parser *parser )
 	parser->scope.pop_back();
 }
 
-static Node *parser_parse_codeblock( Parser *parser, Node *node, bool functionBLock = false )
+static void parser_reserve_lidx( Parser *parser )
+{
+	parser->scope.back().variables.emplace( "\x01lidx", 0 );
+}
+
+static void parser_bind_lidx( Parser *parser )
+{
+	std::unordered_map<std::string, i32> &variables = parser->scope.back().variables;
+	if ( variables.find( "lidx" ) != variables.end() )
+		return;
+
+	variables.erase( "\x01lidx" );
+	variables.emplace( "lidx", 0 );
+}
+
+static Node *parser_parse_codeblock( Parser *parser, Node *node, bool functionBLock = false, bool bindLidx = false )
 {
 	parser->scope.emplace_back( node, functionBLock );
 	node->scope = parser_scope_depth( parser );
+	if ( bindLidx )
+	{
+		parser_reserve_lidx( parser );
+		parser_bind_lidx( parser );
+	}
 
 	Node *args = nullptr;
 	if ( functionBLock )
@@ -366,7 +387,9 @@ static Node *parser_parse_keyword( Parser *parser )
 	case KeywordID::Import:
 		{
 			Node *node = new_node( parser, NodeID::Import, token );
-			node->left = parser_parse( parser );
+			Token *idToken = parser_consume( parser, TokenID::Identifier );
+			Node *id = new_node( parser, NodeID::Identifier, idToken );
+			node->left = parser_index_identifier( parser, id, IdentifierType::Global, 0, true );
 			return node;
 		}
 
@@ -519,6 +542,7 @@ static Node *parser_parse_keyword( Parser *parser )
 			Node *node = new_node( parser, NodeID::ForNumberRange, token );
 			parser->scope.emplace_back( node, false );
 			node->scope = parser_scope_depth( parser );
+			parser_reserve_lidx( parser );
 
 			parser_consume( parser, TokenID::ParenOpen );
 			node->left = parser_parse_identifier( parser, nullptr, IdentifierType::Local );
@@ -559,6 +583,7 @@ static Node *parser_parse_keyword( Parser *parser )
 			}
 
 			parser_consume( parser, TokenID::ParenClose );
+			parser_bind_lidx( parser );
 			parser_parse_codeblock_contents( parser, node );
 			parser_pop_scope( parser );
 			return node;
@@ -571,7 +596,7 @@ static Node *parser_parse_keyword( Parser *parser )
 			parser_consume( parser, TokenID::ParenOpen );
 			node->left = parser_parse( parser );
 			parser_consume( parser, TokenID::ParenClose );
-			parser_parse_codeblock( parser, node );
+			parser_parse_codeblock( parser, node, false, true );
 			return node;
 		}
 		break;
@@ -829,7 +854,12 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node, Identifier
 	case TokenID::Assign:
 		{
 			if ( node->type == NodeID::Identifier )
-				node->type = NodeID::CreateIdentifier;
+			{
+				if ( node->value.valueString == "self" )
+					node->type = NodeID::CreateIdentifier;
+				else
+					node = parser_index_identifier( parser, node, IdentifierType::Global, 0, true );
+			}
 			Token *token = parser_consume( parser, TokenID::Assign );
 			Node *assignment = new_node( parser, NodeID::Assignment, token );
 			parser_ignore( parser, TokenID::NewLine );
@@ -845,7 +875,12 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node, Identifier
 	case TokenID::ColonAssign:
 		{
 			if ( node->type == NodeID::Identifier )
-				node->type = NodeID::CreateIdentifier;
+			{
+				if ( node->value.valueString == "self" )
+					node->type = NodeID::CreateIdentifier;
+				else
+					node = parser_index_identifier( parser, node, IdentifierType::Global, 0, true );
+			}
 			Token *token = parser_consume( parser, TokenID::ColonAssign );
 			Node *declFunc = new_node( parser, NodeID::DeclFunc, token );
 			declFunc->left = node;
@@ -1288,6 +1323,8 @@ static Node *parser_parse_top( Parser *parser )
 
 void Parser::run( std::vector<Token> tokensIn )
 {
+	cleanup();
+
 	tokens = std::move( tokensIn );
 	tokenIndex = 0;
 	token = &tokens[ tokenIndex ];
@@ -1324,12 +1361,12 @@ void Parser::run( std::vector<Token> tokensIn )
 
 void Parser::cleanup()
 {
-	tokens.clear();
-	token = nullptr;
-	tokenIndex = 0;
+	scope.clear();
 
 	delete_node_tree( root );
 	root = nullptr;
 
-	scope.clear();
+	tokens.clear();
+	token = nullptr;
+	tokenIndex = 0;
 }

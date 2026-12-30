@@ -31,6 +31,14 @@ static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *fla
 
 		*ret = interpreter->run_statement( child );
 
+		if ( interpreter->hasReturn )
+		{
+			*flagReturn = true;
+			if ( ret->deref().scope == interpreter->scope.size() )
+				ret->unfold();
+			return;
+		}
+
 		if ( ret->type == ValueType::Command )
 		{
 			switch ( ret->keywordID )
@@ -47,19 +55,6 @@ static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *fla
 				break;
 			}
 		}
-
-		switch ( child->type )
-		{
-		case NodeID::Return:
-			*flagReturn = true;
-			if ( ret->deref().scope == interpreter->scope.size() )
-				ret->unfold();
-			interpreter->scope_pop();
-			return;
-
-		default:
-			break;
-		}
 	}
 }
 
@@ -74,9 +69,11 @@ static Value process_codeblock( Interpreter *interpreter, Node *node )
 		switch ( child->type )
 		{
 		case NodeID::Continue:
+			interpreter->scope_pop();
 			return KeywordID::Continue;
 
 		case NodeID::Break:
+			interpreter->scope_pop();
 			return KeywordID::Break;
 
 		default:
@@ -85,30 +82,27 @@ static Value process_codeblock( Interpreter *interpreter, Node *node )
 
 		value = interpreter->run_statement( child );
 
-		if ( value.type == ValueType::Command )
+		if ( interpreter->hasReturn )
 		{
-			switch ( value.keywordID )
-			{
-			case KeywordID::Continue:
-			case KeywordID::Break:
-				return value;
-			default:
-				break;
-			}
-		}
-
-		switch ( child->type )
-		{
-		case NodeID::Return:
 			// check if the value will go out of scope with the return
 			// it will have to pass-by-value
 			if ( value.deref().scope == interpreter->scope.size() )
 				value.unfold();
 			interpreter->scope_pop();
 			return value;
+		}
 
-		default:
-			break;
+		if ( value.type == ValueType::Command )
+		{
+			switch ( value.keywordID )
+			{
+			case KeywordID::Continue:
+			case KeywordID::Break:
+				interpreter->scope_pop();
+				return value;
+			default:
+				break;
+			}
 		}
 	}
 
@@ -188,17 +182,19 @@ void Interpreter::set_args( i32 argc, char *argv[] )
 
 Value Interpreter::run( std::vector<std::string> files, Node *node )
 {
+	cleanup();
+
 	filenames = std::move( files );
 
-	builtInImports[ "args" ] = [this]()
+	builtInImports[ "args" ] = [this]( Value &target )
 	{
 		Value arr( ValueType::Arr );
 		for ( auto arg : programArgs )
 			arr.arr.push_back( arg );
-		get_or_create_global( "args" ) = arr;
+		target = arr;
 	};
 
-	builtInImports[ "os" ] = [this]()
+	builtInImports[ "os" ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );
 		lwo.map[ "name" ] = OS_NAME;
@@ -213,10 +209,10 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "read_file" ] = Value( BuiltinFunctionID::ReadFile );
 		lwo.map[ "write" ] = Value( BuiltinFunctionID::Write );
 		lwo.map[ "write_line" ] = Value( BuiltinFunctionID::WriteLine );
-		get_or_create_global( "os" ) = lwo;
+		target = lwo;
 	};
 
-	builtInImports[ "net" ] = [this]()
+	builtInImports[ "net" ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );
 		lwo.map[ "init" ] = Value( BuiltinFunctionID::NetInit );
@@ -231,7 +227,7 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "connect" ] = Value( BuiltinFunctionID::Connect );
 		lwo.map[ "send" ] = Value( BuiltinFunctionID::Send );
 		lwo.map[ "recv" ] = Value( BuiltinFunctionID::Recv );
-		get_or_create_global( "net" ) = lwo;
+		target = lwo;
 	};
 
 	return run( node );
@@ -264,15 +260,15 @@ Value Interpreter::run( Node *node )
 		{
 			// first scope is the globals
 			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
-			data.clear();
 			Value value;
 			for ( auto child : node->children )
 			{
 				value = run_statement( child );
-				if ( child->type == NodeID::Return )
+				if ( hasReturn )
 				{
 					i64 resultCode = value.get_as_i64( this, child );
 					scope_pop();
+					hasReturn = false;
 					return resultCode;
 				}
 			}
@@ -510,13 +506,14 @@ Value Interpreter::run( Node *node )
 					{
 						Value value = run_statement( child );
 
-						if ( child->type == NodeID::Return )
+						if ( hasReturn )
 						{
 							// check if the value will go out of scope with the return
 							// it will have to pass-by-value
 							if ( value.deref().scope == scope.size() )
 								value.unfold();
 							scope_pop();
+							hasReturn = false;
 							return value;
 						}
 					}
@@ -533,7 +530,7 @@ Value Interpreter::run( Node *node )
 					fatal( RESULT_CODE_RETURN_VALUE_NOT_USED, node, "The return value of this call must be assigned to a variable." );
 
 				scope_push( 0, chainedDotAccess, -1 );
-				Value inbuiltReturn = builtin.func( this, *context.back(), node );
+				Value inbuiltReturn = builtin.func( this, *scope.back().context, node );
 				scope_pop();
 				inbuiltReturn.returnUse = returnUse;
 				return inbuiltReturn;
@@ -559,22 +556,23 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::Import:
 		{
-			std::function func = builtInImports[ node->left->value.valueString ];
-			if ( func )
-			{
-				func();
-			}
-			else
-			{
-				fatal( RESULT_CODE_INVALID_IMPORT, node, "Invalid Import \"{}\"", node->left->value.valueString );
-			}
+			Node *id = node->left;
+			const std::string &name = id->token->value.valueString;
+			auto iter = builtInImports.find( name );
+			if ( iter == builtInImports.end() )
+				fatal( RESULT_CODE_INVALID_IMPORT, node, "Invalid Import \"{}\"", name );
+
+			Value *target = scope[ 0 ].variables[ id->value.get_as_i32( this, id ) ];
+			iter->second( *target );
 		}
 		break;
 
 	case NodeID::Return:
-		if ( node->left )
-			return run( node->left );
-		return node->value;
+		{
+			Value value = node->left ? run( node->left ) : node->value;
+			hasReturn = true;
+			return value;
+		}
 
 	case NodeID::Print:
 		{
@@ -633,6 +631,7 @@ Value Interpreter::run( Node *node )
 			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
 			Value &v = get_local_value( node->left );
+			Value &idx = *scope.back().variables[ 0 ];
 
 			i64 start = run( node->right ).get_as_i64( this, node->right );
 			i64 end = run( node->right->right ).get_as_i64( this, node->right->right );
@@ -641,23 +640,26 @@ Value Interpreter::run( Node *node )
 			dir = ( dir < 0 ? -1 : ( dir > 0 ? 1 : 0 ) );
 
 			Value ret;
-			bool flagBreak;
-			bool flagContinue;
-			bool flagReturn;
+			bool flagBreak = false;
+			bool flagContinue = false;
+			bool flagReturn = false;
 
 			for ( i64 i = start; true; i += dir )
 			{
 				v = i;
+				idx = i;
 
 				breakable_codeblock( this, node, &flagBreak, &flagContinue, &flagReturn, &ret );
 
+				if ( flagReturn )	break;
 				if ( i == end )		break;
 				if ( flagBreak )	break;
 				if ( flagContinue )	continue;
-				if ( flagReturn )	return ret;
 			}
 
 			scope_pop();
+			if ( flagReturn )
+				return ret;
 		}
 		break;
 
@@ -666,14 +668,14 @@ Value Interpreter::run( Node *node )
 			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
 			Value &v = get_local_value( node->left );
-			Value &idx = get_or_create_value( "lidx" );
+			Value &idx = *scope.back().variables[ 0 ];
 			Value identifier = run( node->right );
 			Value &id = identifier.deref();
 
 			Value ret;
-			bool flagBreak;
-			bool flagContinue;
-			bool flagReturn;
+			bool flagBreak = false;
+			bool flagContinue = false;
+			bool flagReturn = false;
 
 			if ( id.type == ValueType::Arr )
 			{
@@ -686,9 +688,9 @@ Value Interpreter::run( Node *node )
 
 					breakable_codeblock( this, node, &flagBreak, &flagContinue, &flagReturn, &ret );
 
+					if ( flagReturn )	break;
 					if ( flagBreak )	break;
 					if ( flagContinue )	continue;
-					if ( flagReturn )	return ret;
 
 					index += 1;
 				}
@@ -709,9 +711,9 @@ Value Interpreter::run( Node *node )
 
 					breakable_codeblock( this, node, &flagBreak, &flagContinue, &flagReturn, &ret );
 
+					if ( flagReturn )	break;
 					if ( flagBreak )	break;
 					if ( flagContinue )	continue;
-					if ( flagReturn )	return ret;
 
 					index += 1;
 				}
@@ -722,6 +724,8 @@ Value Interpreter::run( Node *node )
 			}
 
 			scope_pop();
+			if ( flagReturn )
+				return ret;
 		}
 		break;
 
@@ -730,7 +734,7 @@ Value Interpreter::run( Node *node )
 			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
 			Value &v = get_local_value( node->left );
-			Value &idx = get_or_create_value( "lidx" );
+			Value &idx = *scope.back().variables[ 0 ];
 			Value identifier = run( node->right );
 			Value &id = identifier.deref();
 
@@ -744,9 +748,9 @@ Value Interpreter::run( Node *node )
 			dir = ( dir < 0 ? -1 : ( dir > 0 ? 1 : 0 ) );
 
 			Value ret;
-			bool flagBreak;
-			bool flagContinue;
-			bool flagReturn;
+			bool flagBreak = false;
+			bool flagContinue = false;
+			bool flagReturn = false;
 
 			if ( id.type == ValueType::Arr )
 			{
@@ -762,10 +766,10 @@ Value Interpreter::run( Node *node )
 
 					breakable_codeblock( this, node, &flagBreak, &flagContinue, &flagReturn, &ret );
 
+					if ( flagReturn )	break;
 					if ( i == end )		break;
 					if ( flagBreak )	break;
 					if ( flagContinue )	continue;
-					if ( flagReturn )	return ret;
 				}
 			}
 			else
@@ -774,6 +778,8 @@ Value Interpreter::run( Node *node )
 			}
 
 			scope_pop();
+			if ( flagReturn )
+				return ret;
 		}
 		break;
 
@@ -782,7 +788,7 @@ Value Interpreter::run( Node *node )
 			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
 			Value &v = get_local_value( node->left );
-			Value &idx = get_or_create_value( "lidx" );
+			Value &idx = *scope.back().variables[ 0 ];
 			Value identifier = run( node->right );
 			Value &id = identifier.deref();
 
@@ -793,9 +799,9 @@ Value Interpreter::run( Node *node )
 			i64 end = start + run( countNode ).get_as_i64( this, countNode );
 
 			Value ret;
-			bool flagBreak;
-			bool flagContinue;
-			bool flagReturn;
+			bool flagBreak = false;
+			bool flagContinue = false;
+			bool flagReturn = false;
 
 			if ( id.type == ValueType::Arr )
 			{
@@ -811,9 +817,9 @@ Value Interpreter::run( Node *node )
 
 					breakable_codeblock( this, node, &flagBreak, &flagContinue, &flagReturn, &ret );
 
+					if ( flagReturn )	break;
 					if ( flagBreak )	break;
 					if ( flagContinue )	continue;
-					if ( flagReturn )	return ret;
 				}
 			}
 			else
@@ -822,6 +828,8 @@ Value Interpreter::run( Node *node )
 			}
 
 			scope_pop();
+			if ( flagReturn )
+				return ret;
 		}
 		break;
 
@@ -831,11 +839,11 @@ Value Interpreter::run( Node *node )
 			{
 				scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
 
-				Value &idx = get_or_create_value( "lidx" );
+				Value &idx = *scope.back().variables[ 0 ];
 				Value ret;
-				bool flagBreak;
-				bool flagContinue;
-				bool flagReturn;
+				bool flagBreak = false;
+				bool flagContinue = false;
+				bool flagReturn = false;
 				i32 index = 0;
 
 				while ( true )
@@ -844,15 +852,16 @@ Value Interpreter::run( Node *node )
 
 					breakable_codeblock( this, node, &flagBreak, &flagContinue, &flagReturn, &ret );
 
+					if ( flagReturn )	break;
+					if ( flagBreak )	break;
 					if ( !run( node->left ).get_as_bool( this, node->left ) )
 						break;
-
-					if ( flagBreak )	break;
 					if ( flagContinue )	continue;
-					if ( flagReturn )	return ret;
 				}
 
 				scope_pop();
+				if ( flagReturn )
+					return ret;
 			}
 		}
 		break;
@@ -917,21 +926,6 @@ Value *Interpreter::get_value_if_exists( Node *node )
 		return chain_access( node, &value );
 	}
 
-	auto iter = data.find( node->value.valueString );
-	if ( iter != data.end() )
-	{
-		std::vector<Value*> &values = iter->second;
-		for ( i32 scopeIdx = static_cast<i32>( std::min( scope.size(), values.size() - 1 ) ); scopeIdx >= 0; --scopeIdx )
-		{
-			if ( values[ scopeIdx ] )
-			{
-				Value *value = chain_access( node, values[ scopeIdx ] );
-				if ( value )
-					return value;
-			}
-		}
-	}
-
 	return nullptr;
 }
 
@@ -939,7 +933,7 @@ Value &Interpreter::get_value( Node *node )
 {
 	if ( node->value.valueString == "self" )
 	{
-		Value *chainedValue = chain_access( node, context.back() );
+		Value *chainedValue = chain_access( node, scope.back().context );
 		if ( chainedValue )
 			return *chainedValue;
 		fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Variable unknown \"self\" {}", fail_at( node ) );
@@ -952,21 +946,6 @@ Value &Interpreter::get_value( Node *node )
 		if ( chainedValue )
 			return *chainedValue;
 		fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Variable unknown \"{}\" {}", node->left->value.valueString, fail_at( node->left ) );
-	}
-
-	auto iter = data.find( node->value.valueString );
-	if ( iter != data.end() )
-	{
-		std::vector<Value*> &values = iter->second;
-		for ( i32 scopeIdx = static_cast<i32>( std::min( scope.size(), values.size() - 1 ) ); scopeIdx >= 0; --scopeIdx )
-		{
-			if ( values[ scopeIdx ] )
-			{
-				Value *value = chain_access( node, values[ scopeIdx ] );
-				if ( value )
-					return *value;
-			}
-		}
 	}
 
 	fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Variable unknown \"{}\" {}", node->value.valueString, fail_at( node ) );
@@ -985,76 +964,12 @@ Value &Interpreter::get_local_value( Node *node )
 	fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Local variable unknown \"{}\" {}", node->value.valueString, fail_at( node ) );
 }
 
-Value &Interpreter::get_or_create_value( const char *name )
-{
-	std::vector<Value*> &values = data[ name ];
-	for ( i32 i = 0, count = ( scope.size() + 1 ) - static_cast<i32>( values.size() ); i < count; ++i )
-		values.push_back( nullptr );
-	Value *value = values[ scope.size() ];
-	if ( value )
-		return *value;
-	value = valueArena.create();
-	if ( !value )
-		fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values. \"{}\"", name );
-	value->scope = scope.size();
-	if ( scope.size() > 0 )
-		scopeWatch[ scope.size() - 1 ].push_back( name );
-	values[ scope.size() ] = value;
-	return *value;
-}
-
-Value &Interpreter::get_or_create_value( std::vector<Value*> &values, i32 valueScope, Node *node )
-{
-	for ( i32 i = 0, count = ( valueScope + 1 ) - static_cast<i32>( values.size() ); i < count; ++i )
-		values.push_back( nullptr );
-	Value *value = values[ valueScope ];
-	if ( value )
-		return *value;
-	value = valueArena.create();
-	if ( !value )
-		fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values. \"{}\" {}", node->value.valueString, fail_at( node ) );
-	value->scope = valueScope;
-	if ( valueScope > 0 )
-		scopeWatch[ valueScope - 1 ].push_back( node->value.valueString );
-	values[ valueScope ] = value;
-	return *value;
-}
-
 Value &Interpreter::get_or_create_value( Node *node )
 {
-	Value *value = nullptr;
+	if ( node->value.valueString != "self" )
+		fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Variable unknown \"{}\" {}", node->value.valueString, fail_at( node ) );
 
-	if ( node->value.valueString == "self" )
-	{
-		value = context.back();
-	}
-	else
-	{
-		std::vector<Value*> &values = data[ node->value.valueString ];
-
-		// Check if its a local variable, will use the current scope
-		if ( node->scope == SCOPE_LOCAL )
-		{
-			value = &get_or_create_value( values, scope.size(), node );
-		}
-		else
-		{
-			bool found = false;
-
-			for ( i32 scopeIdx = static_cast<i32>( std::min( scope.size(), values.size() - 1 ) ); scopeIdx >= 0; --scopeIdx )
-			{
-				if ( values[ scopeIdx ] )
-				{
-					value = values[ scopeIdx ];
-					found = true;
-					break;
-				}
-			}
-
-			if ( !found )
-				value = &get_or_create_value( values, 0, node );
-		}
-	}
+	Value *value = scope.back().context;
 
 	for ( auto &child : node->children )
 	{
@@ -1070,40 +985,21 @@ Value &Interpreter::get_or_create_value( Node *node )
 	return *value;
 }
 
-Value &Interpreter::get_or_create_global( const char *name )
-{
-	std::vector<Value*> &values = data[ name ];
-
-	if ( values.empty() )
-		values.push_back( nullptr );
-	else if ( values[ SCOPE_GLOBAL ] )
-		return *values[ SCOPE_GLOBAL ];
-
-	Value *value = valueArena.create();
-	if ( !value )
-		fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values. \"{}\"", name );
-	value->scope = SCOPE_GLOBAL;
-	values[ SCOPE_GLOBAL ] = value;
-
-	return *value;
-}
-
 void Interpreter::cleanup()
 {
-	// TODO : locals value cleanup
-	// TODO : data value cleanup
-
-	data.clear();
 	scope.clear();
+	filenames.clear();
+	builtInImports.clear();
+	chainedDotAccess = nullptr;
+	directAssignmentTarget = nullptr;
+	hasReturn = false;
 	valueArena.clear();
 }
 
 void Interpreter::scope_push( i32 variableCount, Value *newContext, i32 depth )
 {
-	context.push_back( newContext );
-	scopeWatch.emplace_back();
-
 	scope.emplace_back();
+	scope.back().context = newContext;
 	scope.back().depth = depth;
 
 	// push all the locals needed for this scope
@@ -1123,17 +1019,6 @@ void Interpreter::scope_push( i32 variableCount, Value *newContext, i32 depth )
 
 void Interpreter::scope_pop()
 {
-	context.pop_back();
-
-	for ( auto &entry : scopeWatch.back() )
-	{
-		std::vector<Value*> &values = data[ entry ];
-		valueArena.destroy( values.back() );
-		values.pop_back();
-	}
-
-	scopeWatch.pop_back();
-
 	// pop all the locals used for this scope
 	for ( auto &value : scope.back().variables )
 		valueArena.destroy( value );

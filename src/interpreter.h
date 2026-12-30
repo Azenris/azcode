@@ -14,23 +14,28 @@
 struct Scope
 {
 	std::vector<Value *> variables;
-	i32 depth;
+	Value *context = nullptr;
+	i32 depth = -1;
 };
 
 struct Interpreter
 {
-	using ValueMap = std::unordered_map<std::string, std::vector<Value*>>;
-
 	PagedArena<Value> valueArena;
-	ValueMap data;
-	std::vector<std::vector<std::string>> scopeWatch;
 	std::vector<Scope> scope;
-	Value *chainedDotAccess;
-	std::vector<Value *> context;
+	Value *chainedDotAccess = nullptr;
 	std::vector<std::string> filenames;
-	std::unordered_map<std::string, std::function<void()>> builtInImports;
+	std::unordered_map<std::string, std::function<void( Value & )>> builtInImports;
 	std::vector<std::string> programArgs;
 	Node *directAssignmentTarget = nullptr;
+	bool hasReturn = false;
+
+	Interpreter() = default;
+	Interpreter( const Interpreter & ) = delete;
+	Interpreter & operator = ( const Interpreter & ) = delete;
+	~Interpreter()
+	{
+		cleanup();
+	}
 
 	void set_args( i32 argc, char *argv[] );
 	Value run( std::vector<std::string> files, Node *node );
@@ -41,10 +46,7 @@ struct Interpreter
 	[[nodiscard]] Value *get_value_if_exists( Node *node );
 	Value &get_value( Node *node );
 	Value &get_local_value( Node *node );
-	Value &get_or_create_value( const char *name );
-	Value &get_or_create_value( std::vector<Value*> &values, i32 valueScope, Node *node );
 	Value &get_or_create_value( Node *node );
-	Value &get_or_create_global( const char *name );
 
 	void cleanup();
 
