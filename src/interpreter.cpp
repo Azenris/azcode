@@ -1034,5 +1034,5 @@ std::string Interpreter::fail_at( Node *node ) const
 void Interpreter::expect_arg( const char *name, Node *args, i32 expect )
 {
 	if ( args->children.size() != expect )
-		fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "{} received incorrect arguments. Got () expected ().", name, args->children.size(), expect );
+		fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "{} received incorrect arguments. Got {} expected {}.", name, args->children.size(), expect );
 }

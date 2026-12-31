@@ -25,22 +25,23 @@ enum class IdentifierType
 
 struct Parser
 {
-	void run( std::vector<Token> tokens );
-	void cleanup();
-	~Parser()
-	{
-		cleanup();
-	}
-
-	Parser() = default;
-	Parser( const Parser & ) = delete;
-	Parser & operator = ( const Parser & ) = delete;
-
 	std::vector<Token> tokens;
 	Token *token = nullptr;
 	i32 tokenIndex = 0;
 	Node *root = nullptr;
 	std::vector<ParserScope> scope;
+
+	Parser() = default;
+	Parser( const Parser & ) = delete;
+	Parser & operator = ( const Parser & ) = delete;
+
+	~Parser()
+	{
+		cleanup();
+	}
+
+	void run( std::vector<Token> tokens );
+	void cleanup();
 };
 
 struct Arg

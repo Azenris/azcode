@@ -32,6 +32,7 @@ struct Interpreter
 	Interpreter() = default;
 	Interpreter( const Interpreter & ) = delete;
 	Interpreter & operator = ( const Interpreter & ) = delete;
+
 	~Interpreter()
 	{
 		cleanup();
