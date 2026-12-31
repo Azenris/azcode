@@ -261,6 +261,14 @@ import args
   `sockvalid`, `sockclose`, `socktimeout`, `sockname`, `bind`, `listen`,
   `connect`, `send`, and `recv`.
 - `args` is an array of the program arguments.
+- `reflect` exposes runtime variable information:
+  - `global_count()`, `local_count()` - number of variables in global/current scope.
+  - `global_names()`, `local_names()` - arrays of variable names.
+  - `global_variables()`, `local_variables()` - arrays of structs with `name`,
+    `scope`, `type`, and `value` fields (e.g. `type` is `"ValueType::NumberI64"`).
+  - `variable_type( name )` - type string for a visible variable, or `""` if missing.
+  - `delete_global( name )` - deletes a global variable, returning 1 if deleted
+    and 0 otherwise. Assigning to a deleted global recreates it.
 
 See the files in [`example/`](example/) for complete working examples of the
 syntax and built-in modules.

@@ -338,9 +338,24 @@ static void parser_parse_codeblock_contents( Parser *parser, Node *node )
 	parser_consume( parser, TokenID::BraceClose );
 }
 
+static void parser_store_scope_variables( ParserScope &scope )
+{
+	scope.node->value = static_cast<i32>( scope.variables.size() );
+	scope.node->variableNames.assign( scope.variables.size(), std::string() );
+
+	for ( auto &entry : scope.variables )
+	{
+		if ( entry.second < 0 || entry.second >= static_cast<i32>( scope.variables.size() ) )
+			continue;
+		if ( !entry.first.empty() && entry.first[ 0 ] == '\x01' )
+			continue;
+		scope.node->variableNames[ entry.second ] = entry.first;
+	}
+}
+
 static void parser_pop_scope( Parser *parser )
 {
-	parser->scope.back().node->value = static_cast<i32>( parser->scope.back().variables.size() );
+	parser_store_scope_variables( parser->scope.back() );
 	parser->scope.pop_back();
 }
 
@@ -1413,7 +1428,7 @@ void Parser::run( std::vector<Token> tokensIn )
 	add_return_if_needed( this, root );
 	fold_constants( root );
 
-	root->value = static_cast<i32>( scope.back().variables.size() );
+	parser_store_scope_variables( scope.back() );
 }
 
 void Parser::cleanup()

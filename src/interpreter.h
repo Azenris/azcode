@@ -14,6 +14,7 @@
 struct Scope
 {
 	std::vector<Value *> variables;
+	const Node *node = nullptr;
 	Value *context = nullptr;
 	i32 depth = -1;
 };
@@ -51,7 +52,7 @@ struct Interpreter
 
 	void cleanup();
 
-	void scope_push( i32 variableCount = 0, Value *newContext = nullptr, i32 depth = -1 );
+	void scope_push( i32 variableCount = 0, Value *newContext = nullptr, i32 depth = -1, const Node *node = nullptr );
 	void scope_pop();
 
 	void expect_arg( const char *name, Node *args, i32 expect );

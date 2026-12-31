@@ -60,7 +60,7 @@ static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *fla
 
 static Value process_codeblock( Interpreter *interpreter, Node *node )
 {
-	interpreter->scope_push( node->value.get_as_i32( interpreter, node ), nullptr, node->scope );
+	interpreter->scope_push( node->value.get_as_i32( interpreter, node ), nullptr, node->scope, node );
 
 	Value value;
 
@@ -226,19 +226,19 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 	{
 		Value lwo( ValueType::Struct );
 		lwo.map[ "name" ] = OS_NAME;
-		lwo.map[ "mkdir" ] = Value( BuiltinFunctionID::MkDir );
-		lwo.map[ "rm" ] = Value( BuiltinFunctionID::Rm );
-		lwo.map[ "open" ] = Value( BuiltinFunctionID::Open );
-		lwo.map[ "close" ] = Value( BuiltinFunctionID::Close );
-		lwo.map[ "exists" ] = Value( BuiltinFunctionID::Exists );
-		lwo.map[ "file_size" ] = Value( BuiltinFunctionID::FileSize );
-		lwo.map[ "read" ] = Value( BuiltinFunctionID::Read );
-		lwo.map[ "read_line" ] = Value( BuiltinFunctionID::ReadLine );
-		lwo.map[ "read_file" ] = Value( BuiltinFunctionID::ReadFile );
-		lwo.map[ "write" ] = Value( BuiltinFunctionID::Write );
-		lwo.map[ "write_line" ] = Value( BuiltinFunctionID::WriteLine );
-		lwo.map[ "get_time" ] = Value( BuiltinFunctionID::GetTime );
-		lwo.map[ "get_date" ] = Value( BuiltinFunctionID::GetDate );
+		lwo.map[ "mkdir" ] = Value( BuiltinFunctionID::OSMkDir );
+		lwo.map[ "rm" ] = Value( BuiltinFunctionID::OSRm );
+		lwo.map[ "open" ] = Value( BuiltinFunctionID::OSOpen );
+		lwo.map[ "close" ] = Value( BuiltinFunctionID::OSClose );
+		lwo.map[ "exists" ] = Value( BuiltinFunctionID::OSExists );
+		lwo.map[ "file_size" ] = Value( BuiltinFunctionID::OSFileSize );
+		lwo.map[ "read" ] = Value( BuiltinFunctionID::OSRead );
+		lwo.map[ "read_line" ] = Value( BuiltinFunctionID::OSReadLine );
+		lwo.map[ "read_file" ] = Value( BuiltinFunctionID::OSReadFile );
+		lwo.map[ "write" ] = Value( BuiltinFunctionID::OSWrite );
+		lwo.map[ "write_line" ] = Value( BuiltinFunctionID::OSWriteLine );
+		lwo.map[ "get_time" ] = Value( BuiltinFunctionID::OSGetTime );
+		lwo.map[ "get_date" ] = Value( BuiltinFunctionID::OSGetDate );
 		target = lwo;
 	};
 
@@ -247,16 +247,30 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		Value lwo( ValueType::Struct );
 		lwo.map[ "init" ] = Value( BuiltinFunctionID::NetInit );
 		lwo.map[ "quit" ] = Value( BuiltinFunctionID::NetQuit );
-		lwo.map[ "sockopen" ] = Value( BuiltinFunctionID::SockOpen );
-		lwo.map[ "sockvalid" ] = Value( BuiltinFunctionID::SockValid );
-		lwo.map[ "sockclose" ] = Value( BuiltinFunctionID::SockClose );
-		lwo.map[ "socktimeout" ] = Value( BuiltinFunctionID::SockTimeout );
-		lwo.map[ "sockname" ] = Value( BuiltinFunctionID::SockName );
-		lwo.map[ "bind" ] = Value( BuiltinFunctionID::Bind );
-		lwo.map[ "listen" ] = Value( BuiltinFunctionID::Listen );
-		lwo.map[ "connect" ] = Value( BuiltinFunctionID::Connect );
-		lwo.map[ "send" ] = Value( BuiltinFunctionID::Send );
-		lwo.map[ "recv" ] = Value( BuiltinFunctionID::Recv );
+		lwo.map[ "sockopen" ] = Value( BuiltinFunctionID::NetSockOpen );
+		lwo.map[ "sockvalid" ] = Value( BuiltinFunctionID::NetSockValid );
+		lwo.map[ "sockclose" ] = Value( BuiltinFunctionID::NetSockClose );
+		lwo.map[ "socktimeout" ] = Value( BuiltinFunctionID::NetSockTimeout );
+		lwo.map[ "sockname" ] = Value( BuiltinFunctionID::NetSockName );
+		lwo.map[ "bind" ] = Value( BuiltinFunctionID::NetBind );
+		lwo.map[ "listen" ] = Value( BuiltinFunctionID::NetListen );
+		lwo.map[ "connect" ] = Value( BuiltinFunctionID::NetConnect );
+		lwo.map[ "send" ] = Value( BuiltinFunctionID::NetSend );
+		lwo.map[ "recv" ] = Value( BuiltinFunctionID::NetRecv );
+		target = lwo;
+	};
+
+	builtInImports[ "reflect" ] = []( Value &target )
+	{
+		Value lwo( ValueType::Struct );
+		lwo.map[ "global_count" ] = Value( BuiltinFunctionID::ReflectGlobalCount );
+		lwo.map[ "local_count" ] = Value( BuiltinFunctionID::ReflectLocalCount );
+		lwo.map[ "global_names" ] = Value( BuiltinFunctionID::ReflectGlobalNames );
+		lwo.map[ "local_names" ] = Value( BuiltinFunctionID::ReflectLocalNames );
+		lwo.map[ "global_variables" ] = Value( BuiltinFunctionID::ReflectGlobalVariables );
+		lwo.map[ "local_variables" ] = Value( BuiltinFunctionID::ReflectLocalVariables );
+		lwo.map[ "variable_type" ] = Value( BuiltinFunctionID::ReflectVariableType );
+		lwo.map[ "delete_global" ] = Value( BuiltinFunctionID::ReflectDeleteGlobal );
 		target = lwo;
 	};
 
@@ -289,7 +303,7 @@ Value Interpreter::run( Node *node )
 	case NodeID::Entry:
 		{
 			// first scope is the globals
-			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope, node );
 			Value value;
 			for ( auto child : node->children )
 			{
@@ -318,6 +332,8 @@ Value Interpreter::run( Node *node )
 	case NodeID::GlobalIdentifier:
 		{
 			Value *value = scope[ 0 ].variables[ node->value.get_as_i32( this, node ) ];
+			if ( !value )
+				fatal( RESULT_CODE_VARIABLE_UNKNOWN, "Variable unknown \"{}\" {}", node->value.valueString, fail_at( node ) );
 			if ( !node->children.empty() )
 				value = chain_access( node, value );
 			if ( !value )
@@ -383,6 +399,21 @@ Value Interpreter::run( Node *node )
 	case NodeID::Assignment:
 		{
 			Node *left = node->left;
+			if ( left->type == NodeID::GlobalIdentifier && left->children.empty() )
+			{
+				Value *&slot = scope[ 0 ].variables[ left->value.get_as_i32( this, left ) ];
+				if ( !slot )
+				{
+					slot = valueArena.create();
+					if ( !slot )
+						fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new values." );
+					// Global scope is index 0; Value::scope stores the scope stack size
+					// at creation, so global-owned values use 0 + 1.
+					slot->scope = 1;
+				}
+				*slot = run_assignment_value( node->right );
+				return *slot;
+			}
 			if ( !left->children.empty() && ( left->type == NodeID::GlobalIdentifier || left->type == NodeID::LocalIdentifier ) )
 			{
 				Value *base = ( left->type == NodeID::GlobalIdentifier )
@@ -521,7 +552,7 @@ Value Interpreter::run( Node *node )
 						fatal( RESULT_CODE_FUNCTION_ARG_COUNT, node, "Function wants {} args, but was given {} args.", wanted, node->children.size() );
 					}
 
-					scope_push( funcNode->value.get_as_i32( this, funcNode ), chainedDotAccess, funcNode->scope );
+					scope_push( funcNode->value.get_as_i32( this, funcNode ), chainedDotAccess, funcNode->scope, funcNode );
 
 					// -- setup arguments --
 					for ( u64 argIdx = 0, argCount = node->children.size(); argIdx < argCount; ++argIdx )
@@ -662,7 +693,7 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::ForNumberRange:
 		{
-			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope, node );
 
 			Value &v = get_local_value( node->left );
 			Value &idx = *scope.back().variables[ 0 ];
@@ -699,7 +730,7 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::ForOfIdentifier:
 		{
-			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope, node );
 
 			Value &v = get_local_value( node->left );
 			Value &idx = *scope.back().variables[ 0 ];
@@ -765,7 +796,7 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::ForOfIdentifierRange:
 		{
-			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope, node );
 
 			Value &v = get_local_value( node->left );
 			Value &idx = *scope.back().variables[ 0 ];
@@ -819,7 +850,7 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::ForOfIdentifierRangeCount:
 		{
-			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
+			scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope, node );
 
 			Value &v = get_local_value( node->left );
 			Value &idx = *scope.back().variables[ 0 ];
@@ -871,7 +902,7 @@ Value Interpreter::run( Node *node )
 		{
 			if ( run( node->left ).get_as_bool( this, node->left ) )
 			{
-				scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope );
+				scope_push( node->value.get_as_i32( this, node ), nullptr, node->scope, node );
 
 				Value &idx = *scope.back().variables[ 0 ];
 				Value ret;
@@ -1030,9 +1061,10 @@ void Interpreter::cleanup()
 	valueArena.clear();
 }
 
-void Interpreter::scope_push( i32 variableCount, Value *newContext, i32 depth )
+void Interpreter::scope_push( i32 variableCount, Value *newContext, i32 depth, const Node *node )
 {
 	scope.emplace_back();
+	scope.back().node = node;
 	scope.back().context = newContext;
 	scope.back().depth = depth;
 

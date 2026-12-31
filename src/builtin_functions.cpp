@@ -7,6 +7,7 @@
 #include "interpreter.h"
 #include "os.h"
 #include "net.h"
+#include "reflect.h"
 
 static Value BuiltInNode_Array_Push( Interpreter *interpreter, Value &self, Node *args )
 {
@@ -104,6 +105,14 @@ const BuiltinFunction BUILTIN_FUNCTIONS[] =
 	{ .name = "connect", .func = BuiltInNode_Struct_NET_Connect, .returnUse = ReturnUse::Optional },
 	{ .name = "send", .func = BuiltInNode_Struct_NET_Send, .returnUse = ReturnUse::Optional },
 	{ .name = "recv", .func = BuiltInNode_Struct_NET_Recv, .returnUse = ReturnUse::MustUse },
+	{ .name = "global_count", .func = BuiltInNode_Reflect_GlobalCount, .returnUse = ReturnUse::MustUse },
+	{ .name = "local_count", .func = BuiltInNode_Reflect_LocalCount, .returnUse = ReturnUse::MustUse },
+	{ .name = "global_names", .func = BuiltInNode_Reflect_GlobalNames, .returnUse = ReturnUse::MustUse },
+	{ .name = "local_names", .func = BuiltInNode_Reflect_LocalNames, .returnUse = ReturnUse::MustUse },
+	{ .name = "global_variables", .func = BuiltInNode_Reflect_GlobalVariables, .returnUse = ReturnUse::MustUse },
+	{ .name = "local_variables", .func = BuiltInNode_Reflect_LocalVariables, .returnUse = ReturnUse::MustUse },
+	{ .name = "variable_type", .func = BuiltInNode_Reflect_VariableType, .returnUse = ReturnUse::MustUse },
+	{ .name = "delete_global", .func = BuiltInNode_Reflect_DeleteGlobal, .returnUse = ReturnUse::Optional },
 };
 
 static_assert( ARRAY_LENGTH( BUILTIN_FUNCTIONS ) == static_cast<u64>( BuiltinFunctionID::Total ) );

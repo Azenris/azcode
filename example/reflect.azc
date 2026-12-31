@@ -1,0 +1,118 @@
+
+import reflect
+
+numberVar = 42
+stringVar = "hello"
+arrayVar = [ 1, 2, 3 ]
+structVar = { value = 9 }
+functionVar := () { return 1 }
+
+// counts and names match
+globalNames = reflect.global_names()
+globalVariables = reflect.global_variables()
+assert globalNames.count() == reflect.global_count()
+assert globalVariables.count() == reflect.global_count()
+
+foundNumber = 0
+foundString = 0
+foundArray = 0
+foundStruct = 0
+foundFunction = 0
+
+for ( entry : globalVariables ) {
+	if ( entry.name == "numberVar" ) {
+		foundNumber += 1
+		assert entry.scope == "Global"
+		assert entry.type == "ValueType::NumberI64"
+		assert entry.value == 42
+	}
+	if ( entry.name == "stringVar" ) {
+		foundString += 1
+		assert entry.scope == "Global"
+		assert entry.type == "ValueType::StringLiteral"
+		assert entry.value == "hello"
+	}
+	if ( entry.name == "arrayVar" ) {
+		foundArray += 1
+		assert entry.scope == "Global"
+		assert entry.type == "ValueType::Array"
+		assert entry.value.count() == 3
+	}
+	if ( entry.name == "structVar" ) {
+		foundStruct += 1
+		assert entry.scope == "Global"
+		assert entry.type == "ValueType::Struct"
+		assert entry.value.value == 9
+	}
+	if ( entry.name == "functionVar" ) {
+		foundFunction += 1
+		assert entry.scope == "Global"
+		assert entry.type == "ValueType::Node"
+	}
+}
+
+assert foundNumber == 1
+assert foundString == 1
+assert foundArray == 1
+assert foundStruct == 1
+assert foundFunction == 1
+
+assert reflect.variable_type( "numberVar" ) == "ValueType::NumberI64"
+assert reflect.variable_type( "stringVar" ) == "ValueType::StringLiteral"
+assert reflect.variable_type( "arrayVar" ) == "ValueType::Array"
+assert reflect.variable_type( "structVar" ) == "ValueType::Struct"
+assert reflect.variable_type( "functionVar" ) == "ValueType::Node"
+assert reflect.variable_type( "missingVarName" ) == ""
+
+// local reflection
+localReflection := () {
+	localNumber = 7
+	localString = "local"
+	localNames = reflect.local_names()
+	localVars = reflect.local_variables()
+	assert localNames.count() == reflect.local_count()
+	assert localVars.count() == reflect.local_count()
+
+	gotNumber = 0
+	for ( item : localVars ) {
+		if ( item.name == "localNumber" ) {
+			gotNumber += 1
+			assert item.scope == "Local (CurrentScope)"
+			assert item.type == "ValueType::NumberI64"
+			assert item.value == 7
+		}
+	}
+	assert gotNumber == 1
+	assert reflect.variable_type( "localNumber" ) == "ValueType::NumberI64"
+	return 1
+}
+
+assert localReflection() == 1
+assert reflect.variable_type( "localNumber" ) == ""
+
+// global deletion
+countBeforeDelete = reflect.global_count()
+deleteMe = 123
+assert reflect.global_count() == countBeforeDelete
+assert reflect.variable_type( "deleteMe" ) == "ValueType::NumberI64"
+
+assert reflect.delete_global( "deleteMe" ) == 1
+assert reflect.global_count() == countBeforeDelete - 1
+assert reflect.variable_type( "deleteMe" ) == ""
+assert reflect.delete_global( "deleteMe" ) == 0
+assert reflect.delete_global( "doesNotExist" ) == 0
+
+deletedStillListed = 0
+namesAfterDelete = reflect.global_names()
+for ( name : namesAfterDelete ) {
+	if ( name == "deleteMe" ) {
+		deletedStillListed = 1
+	}
+}
+assert deletedStillListed == 0
+
+// assigning a deleted global recreates it
+deleteMe = 456
+assert reflect.global_count() == countBeforeDelete
+assert reflect.variable_type( "deleteMe" ) == "ValueType::NumberI64"
+assert deleteMe == 456

@@ -66,3 +66,4 @@ i32 main( i32 argc, char *argv[] )
 #include "interpreter.cpp"
 #include "os.cpp"
 #include "net.cpp"
+#include "reflect.cpp"

@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include <string>
 #include <vector>
 #include <iosfwd>
 
@@ -152,6 +153,7 @@ struct Node
 	Node *right;
 	Value value;
 	std::vector<Node*> children;
+	std::vector<std::string> variableNames;
 	i32 scope;
 };
 

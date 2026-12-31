@@ -63,15 +63,15 @@ Value::Value( ValueType type )
 	{
 	case ValueType::Struct:
 		map[ "parent" ] = nullptr;
-		map[ "count" ] = Value( BuiltinFunctionID::Count );
+		map[ "count" ] = Value( BuiltinFunctionID::ArrCount );
 		break;
 
 	case ValueType::Arr:
-		map[ "push" ] = Value( BuiltinFunctionID::Push );
-		map[ "pop" ] = Value( BuiltinFunctionID::Pop );
-		map[ "count" ] = Value( BuiltinFunctionID::Count );
-		map[ "sort" ] = Value( BuiltinFunctionID::Sort );
-		map[ "tally" ] = Value( BuiltinFunctionID::Tally );
+		map[ "push" ] = Value( BuiltinFunctionID::ArrPush );
+		map[ "pop" ] = Value( BuiltinFunctionID::ArrPop );
+		map[ "count" ] = Value( BuiltinFunctionID::ArrCount );
+		map[ "sort" ] = Value( BuiltinFunctionID::ArrSort );
+		map[ "tally" ] = Value( BuiltinFunctionID::ArrTally );
 		break;
 
 	default:
