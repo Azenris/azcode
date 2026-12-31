@@ -1,9 +1,10 @@
 
 #include <iostream>
+#include <numbers>
 #include <unordered_map>
 
 #include "enums.h"
-#include "net.h"
+#include "net_module.h"
 
 static std::unordered_map<std::string, EnumType> EnumsMap =
 {
@@ -11,6 +12,30 @@ static std::unordered_map<std::string, EnumType> EnumsMap =
 		{
 			.token = TokenID::Number,
 			.value = { -1 },
+		},
+	},
+	{ "M_E",
+		{
+			.token = TokenID::Number,
+			.value = { std::numbers::e_v<f64> },
+		},
+	},
+	{ "M_PI",
+		{
+			.token = TokenID::Number,
+			.value = { std::numbers::pi_v<f64> },
+		},
+	},
+	{ "M_TAU",
+		{
+			.token = TokenID::Number,
+			.value = { 2.0 * std::numbers::pi_v<f64> },
+		},
+	},
+	{ "M_SQRT2",
+		{
+			.token = TokenID::Number,
+			.value = { std::numbers::sqrt2_v<f64> },
 		},
 	},
 	{ "FILE_MODE_APP",

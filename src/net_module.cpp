@@ -1,7 +1,7 @@
 
 #include <math.h>
 
-#include "net.h"
+#include "net_module.h"
 #include "interpreter.h"
 
 #undef SOCKET

@@ -5,9 +5,10 @@
 
 #include "builtin_functions.h"
 #include "interpreter.h"
-#include "os.h"
-#include "net.h"
-#include "reflect.h"
+#include "os_module.h"
+#include "net_module.h"
+#include "math_module.h"
+#include "reflect_module.h"
 
 static Value BuiltInNode_Count( Interpreter *interpreter, Value &self, Node *args )
 {
@@ -120,6 +121,32 @@ const BuiltinFunction BUILTIN_FUNCTIONS[] =
 	{ .name = "connect", .func = BuiltInNode_Struct_NET_Connect, .returnUse = ReturnUse::Optional },
 	{ .name = "send", .func = BuiltInNode_Struct_NET_Send, .returnUse = ReturnUse::Optional },
 	{ .name = "recv", .func = BuiltInNode_Struct_NET_Recv, .returnUse = ReturnUse::MustUse },
+	{ .name = "abs", .func = BuiltInNode_Struct_MATH_Abs, .returnUse = ReturnUse::MustUse },
+	{ .name = "ceil", .func = BuiltInNode_Struct_MATH_Ceil, .returnUse = ReturnUse::MustUse },
+	{ .name = "floor", .func = BuiltInNode_Struct_MATH_Floor, .returnUse = ReturnUse::MustUse },
+	{ .name = "round", .func = BuiltInNode_Struct_MATH_Round, .returnUse = ReturnUse::MustUse },
+	{ .name = "trunc", .func = BuiltInNode_Struct_MATH_Trunc, .returnUse = ReturnUse::MustUse },
+	{ .name = "frac", .func = BuiltInNode_Struct_MATH_Frac, .returnUse = ReturnUse::MustUse },
+	{ .name = "sign", .func = BuiltInNode_Struct_MATH_Sign, .returnUse = ReturnUse::MustUse },
+	{ .name = "sqrt", .func = BuiltInNode_Struct_MATH_Sqrt, .returnUse = ReturnUse::MustUse },
+	{ .name = "cbrt", .func = BuiltInNode_Struct_MATH_Cbrt, .returnUse = ReturnUse::MustUse },
+	{ .name = "exp", .func = BuiltInNode_Struct_MATH_Exp, .returnUse = ReturnUse::MustUse },
+	{ .name = "exp2", .func = BuiltInNode_Struct_MATH_Exp2, .returnUse = ReturnUse::MustUse },
+	{ .name = "log", .func = BuiltInNode_Struct_MATH_Log, .returnUse = ReturnUse::MustUse },
+	{ .name = "log10", .func = BuiltInNode_Struct_MATH_Log10, .returnUse = ReturnUse::MustUse },
+	{ .name = "log2", .func = BuiltInNode_Struct_MATH_Log2, .returnUse = ReturnUse::MustUse },
+	{ .name = "pow", .func = BuiltInNode_Struct_MATH_Pow, .returnUse = ReturnUse::MustUse },
+	{ .name = "sin", .func = BuiltInNode_Struct_MATH_Sin, .returnUse = ReturnUse::MustUse },
+	{ .name = "cos", .func = BuiltInNode_Struct_MATH_Cos, .returnUse = ReturnUse::MustUse },
+	{ .name = "tan", .func = BuiltInNode_Struct_MATH_Tan, .returnUse = ReturnUse::MustUse },
+	{ .name = "asin", .func = BuiltInNode_Struct_MATH_Asin, .returnUse = ReturnUse::MustUse },
+	{ .name = "acos", .func = BuiltInNode_Struct_MATH_Acos, .returnUse = ReturnUse::MustUse },
+	{ .name = "atan", .func = BuiltInNode_Struct_MATH_Atan, .returnUse = ReturnUse::MustUse },
+	{ .name = "atan2", .func = BuiltInNode_Struct_MATH_Atan2, .returnUse = ReturnUse::MustUse },
+	{ .name = "sinh", .func = BuiltInNode_Struct_MATH_Sinh, .returnUse = ReturnUse::MustUse },
+	{ .name = "cosh", .func = BuiltInNode_Struct_MATH_Cosh, .returnUse = ReturnUse::MustUse },
+	{ .name = "tanh", .func = BuiltInNode_Struct_MATH_Tanh, .returnUse = ReturnUse::MustUse },
+	{ .name = "hypot", .func = BuiltInNode_Struct_MATH_Hypot, .returnUse = ReturnUse::MustUse },
 	{ .name = "global_count", .func = BuiltInNode_Reflect_GlobalCount, .returnUse = ReturnUse::MustUse },
 	{ .name = "local_count", .func = BuiltInNode_Reflect_LocalCount, .returnUse = ReturnUse::MustUse },
 	{ .name = "global_names", .func = BuiltInNode_Reflect_GlobalNames, .returnUse = ReturnUse::MustUse },

@@ -2,7 +2,7 @@
 #include <format>
 #include <string>
 
-#include "reflect.h"
+#include "reflect_module.h"
 #include "interpreter.h"
 
 static i32 reflect_caller_scope_index( const Interpreter *interpreter )

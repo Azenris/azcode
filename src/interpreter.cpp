@@ -4,8 +4,8 @@
 
 #include "interpreter.h"
 #include "builtin_functions.h"
-#include "os.h"
-#include "net.h"
+#include "os_module.h"
+#include "net_module.h"
 
 static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *flagBreak, bool *flagContinue, bool *flagReturn, Value *ret )
 {
@@ -257,6 +257,38 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "connect" ] = Value( BuiltinFunctionID::NetConnect );
 		lwo.map[ "send" ] = Value( BuiltinFunctionID::NetSend );
 		lwo.map[ "recv" ] = Value( BuiltinFunctionID::NetRecv );
+		target = lwo;
+	};
+
+	builtInImports[ "math" ] = []( Value &target )
+	{
+		Value lwo( ValueType::Struct );
+		lwo.map[ "abs" ] = Value( BuiltinFunctionID::MathAbs );
+		lwo.map[ "ceil" ] = Value( BuiltinFunctionID::MathCeil );
+		lwo.map[ "floor" ] = Value( BuiltinFunctionID::MathFloor );
+		lwo.map[ "round" ] = Value( BuiltinFunctionID::MathRound );
+		lwo.map[ "trunc" ] = Value( BuiltinFunctionID::MathTrunc );
+		lwo.map[ "frac" ] = Value( BuiltinFunctionID::MathFrac );
+		lwo.map[ "sign" ] = Value( BuiltinFunctionID::MathSign );
+		lwo.map[ "sqrt" ] = Value( BuiltinFunctionID::MathSqrt );
+		lwo.map[ "cbrt" ] = Value( BuiltinFunctionID::MathCbrt );
+		lwo.map[ "exp" ] = Value( BuiltinFunctionID::MathExp );
+		lwo.map[ "exp2" ] = Value( BuiltinFunctionID::MathExp2 );
+		lwo.map[ "log" ] = Value( BuiltinFunctionID::MathLog );
+		lwo.map[ "log10" ] = Value( BuiltinFunctionID::MathLog10 );
+		lwo.map[ "log2" ] = Value( BuiltinFunctionID::MathLog2 );
+		lwo.map[ "pow" ] = Value( BuiltinFunctionID::MathPow );
+		lwo.map[ "sin" ] = Value( BuiltinFunctionID::MathSin );
+		lwo.map[ "cos" ] = Value( BuiltinFunctionID::MathCos );
+		lwo.map[ "tan" ] = Value( BuiltinFunctionID::MathTan );
+		lwo.map[ "asin" ] = Value( BuiltinFunctionID::MathAsin );
+		lwo.map[ "acos" ] = Value( BuiltinFunctionID::MathAcos );
+		lwo.map[ "atan" ] = Value( BuiltinFunctionID::MathAtan );
+		lwo.map[ "atan2" ] = Value( BuiltinFunctionID::MathAtan2 );
+		lwo.map[ "sinh" ] = Value( BuiltinFunctionID::MathSinh );
+		lwo.map[ "cosh" ] = Value( BuiltinFunctionID::MathCosh );
+		lwo.map[ "tanh" ] = Value( BuiltinFunctionID::MathTanh );
+		lwo.map[ "hypot" ] = Value( BuiltinFunctionID::MathHypot );
 		target = lwo;
 	};
 

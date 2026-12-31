@@ -342,6 +342,40 @@ i64 Value::get_as_i64( Interpreter *interpreter, Node *node )
 	value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, interpreter, node, "Cannot convert from {} to i64.", *this );
 }
 
+f64 Value::get_as_f64( Interpreter *interpreter, Node *node )
+{
+	switch ( type )
+	{
+	case ValueType::Undefined: return 0.0;
+	case ValueType::NumberI32: return static_cast<f64>( valueI32 );
+	case ValueType::NumberI64: return static_cast<f64>( valueI64 );
+	case ValueType::NumberF64: return valueF64;
+
+	case ValueType::StringLiteral:
+		{
+			if ( valueString.empty() )
+				return 0.0;
+			char *end = nullptr;
+			errno = 0;
+			f64 result = std::strtod( valueString.c_str(), &end );
+			if ( end != valueString.c_str() && *end == '\0' && errno != ERANGE )
+				return result;
+		}
+		break;
+
+	case ValueType::Reference:
+		return valueRef->get_as_f64( interpreter, node );
+
+	case ValueType::File:
+		return file && file->is_open();
+
+	default:
+		break;
+	}
+
+	value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, interpreter, node, "Cannot convert from {} to f64.", *this );
+}
+
 std::string Value::get_as_string( Interpreter *interpreter, Node *node )
 {
 	switch ( type )

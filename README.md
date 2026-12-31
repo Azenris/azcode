@@ -92,10 +92,11 @@ To clean build output, use `clean.sh` or `clean.bat`.
   may be nested).
 - Strings use double quotes: `"hello"`. Strings may span multiple lines, and
   `\"` escapes a double quote.
-- Numbers are integer literals. Decimal numbers are written normally, while
-  hexadecimal literals use the `0x` prefix (for example `0x7F`) and binary
-  literals use the `0b` prefix (for example `0b11111111`). `true` and `false`
-  are keywords equivalent to `1` and `0`.
+- Numbers are integers by default. Decimal literals with a fractional part or
+  exponent (for example `1.5`, `.5`, or `1e3`) are floating point. Hexadecimal
+  literals use the `0x` prefix (for example `0x7F`) and binary literals use the
+  `0b` prefix (for example `0b11111111`). `true` and `false` are keywords
+  equivalent to `1` and `0`.
 - Identifiers start with a letter or `_` and may contain letters, digits, and
   `_`.
 - Statements can be included from another file with `#include "file.azc"`.
@@ -135,8 +136,9 @@ To clean build output, use `clean.sh` or `clean.bat`.
 
 ### Expressions and values
 
-- Supported values include integers, strings, booleans (`0`/`1`), arrays,
-  structs, functions, and file handles. Variables are dynamically typed.
+- Supported values include integers, floating-point numbers, strings,
+  booleans (`0`/`1`), arrays, structs, functions, and file handles. Variables
+  are dynamically typed.
 - Arithmetic and bitwise operators:
   `+`, `-`, `*`, `/`, `%`, `&`, `|`, `^`.
 - Comparison operators:
@@ -249,6 +251,7 @@ Built-in modules are loaded with `import`:
 ```azc
 import os
 import net
+import math
 import args
 ```
 
@@ -261,6 +264,12 @@ import args
 - `net` provides socket operations such as `init`, `quit`, `sockopen`,
   `sockvalid`, `sockclose`, `socktimeout`, `sockname`, `bind`, `listen`,
   `connect`, `send`, and `recv`.
+- `math` provides mathematical functions: `abs`, `ceil`, `floor`, `round`,
+  `trunc`, `frac`, `sign`, `sqrt`, `cbrt`, `exp`, `exp2`, `log`, `log10`,
+  `log2`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`,
+  `cosh`, `tanh`, and `hypot`. Built-in constants also include `M_E`, `M_PI`,
+  `M_TAU`, and `M_SQRT2`. Rounding helpers and `sign` return integers, while
+  real-valued math functions return floating-point numbers.
 - `args` is an array of the program arguments.
 - `reflect` exposes runtime variable information:
   - `global_count()`, `local_count()` - number of variables in global/current scope.

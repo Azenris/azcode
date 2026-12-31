@@ -167,6 +167,7 @@ struct Value
 	[[nodiscard]] bool get_as_bool( Interpreter *interpreter, Node *node );
 	[[nodiscard]] i32 get_as_i32( Interpreter *interpreter, Node *node );
 	[[nodiscard]] i64 get_as_i64( Interpreter *interpreter, Node *node );
+	[[nodiscard]] f64 get_as_f64( Interpreter *interpreter, Node *node );
 	[[nodiscard]] std::string get_as_string( Interpreter *interpreter, Node *node );
 	[[nodiscard]] i64 count() const;
 	void clear();

@@ -111,7 +111,7 @@
     },
     "enums": {
       "name": "constant.language.enum.azcode",
-      "match": "\\b(?:INVALID_SOCKET|FILE_MODE_(?:APP|BINARY|IN|OUT|TRUNC|ATE|NOREPLACE))\\b"
+      "match": "\\b(?:INVALID_SOCKET|FILE_MODE_(?:APP|BINARY|IN|OUT|TRUNC|ATE|NOREPLACE)|M_E|M_PI|M_TAU|M_SQRT2)\\b"
     },
     "keywords": {
       "patterns": [

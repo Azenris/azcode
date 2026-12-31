@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include "os.h"
+#include "os_module.h"
 
 Value BuiltInNode_Struct_OS_MkDir( Interpreter *interpreter, Value &self, Node *args )
 {
