@@ -1,0 +1,88 @@
+
+import random
+
+// Seeding is deterministic and state can be restored.
+random.set_seed( 12345 )
+state = random.get_state()
+assert state.count() == 9
+
+firstI32 = random.i32( 100 )
+firstI32Range = random.i32_range( 10, 20 )
+firstI64 = random.i64( 100000000000 )
+firstI64Range = random.i64_range( 0 - 100000000000, 100000000000 )
+firstF32 = random.f32( 5 )
+firstF32Range = random.f32_range( 2.5, 5.5 )
+firstF64 = random.f64( 5 )
+firstF64Range = random.f64_range( 2.5, 5.5 )
+firstUnitF32 = random.f32()
+firstUnitF64 = random.f64()
+
+assert firstI32 >= 0
+assert firstI32 <= 100
+assert firstI32Range >= 10
+assert firstI32Range <= 20
+assert firstI64 >= 0
+assert firstI64 <= 100000000000
+assert firstI64Range >= 0 - 100000000000
+assert firstI64Range <= 100000000000
+assert firstF32 >= 0
+assert firstF32 <= 5
+assert firstF32Range >= 2.5
+assert firstF32Range <= 5.5
+assert firstF64 >= 0
+assert firstF64 <= 5
+assert firstF64Range >= 2.5
+assert firstF64Range <= 5.5
+assert firstUnitF32 >= 0
+assert firstUnitF32 < 1
+assert firstUnitF64 >= 0
+assert firstUnitF64 < 1
+
+random.set_seed( state )
+assert random.i32( 100 ) == firstI32
+assert random.i32_range( 10, 20 ) == firstI32Range
+assert random.i64( 100000000000 ) == firstI64
+assert random.i64_range( 0 - 100000000000, 100000000000 ) == firstI64Range
+assert random.f32( 5 ) == firstF32
+assert random.f32_range( 2.5, 5.5 ) == firstF32Range
+assert random.f64( 5 ) == firstF64
+assert random.f64_range( 2.5, 5.5 ) == firstF64Range
+assert random.f32() == firstUnitF32
+assert random.f64() == firstUnitF64
+
+// Integer ranges are inclusive and work with reversed bounds.
+random.set_seed( 777 )
+sawNegative = false
+sawPositive = false
+for ( i : 0 .. 199 ) {
+	value = random.i32_range( 0 - 5, 5 )
+	assert value >= 0 - 5
+	assert value <= 5
+	if ( value < 0 ) {
+		sawNegative = true
+	}
+	if ( value > 0 ) {
+		sawPositive = true
+	}
+}
+assert sawNegative
+assert sawPositive
+
+reversed = random.i32_range( 20, 10 )
+assert reversed >= 10
+assert reversed <= 20
+
+reversed64 = random.i64_range( 20, 10 )
+assert reversed64 >= 10
+assert reversed64 <= 20
+
+// Float ranges also work with reversed bounds.
+floatReversed = random.f64_range( 5.5, 2.5 )
+assert floatReversed >= 2.5
+assert floatReversed <= 5.5
+
+// Proc helpers.
+assert random.iproc( 0 ) == false
+assert random.iproc( 100 ) == true
+assert random.proc( 0 ) == false
+assert random.proc( 100 ) == true

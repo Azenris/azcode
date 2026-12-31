@@ -8,6 +8,7 @@
 #include "modules/os_module.h"
 #include "modules/net_module.h"
 #include "modules/math_module.h"
+#include "modules/random_module.h"
 #include "modules/ease_module.h"
 #include "modules/reflect_module.h"
 
@@ -156,6 +157,18 @@ const BuiltinFunction BUILTIN_FUNCTIONS[] =
 	{ .name = "clamp", .func = BuiltInNode_Struct_MATH_Clamp, .returnUse = ReturnUse::MustUse },
 	{ .name = "next_power_of_2", .func = BuiltInNode_Struct_MATH_NextPowerOf2, .returnUse = ReturnUse::MustUse },
 	{ .name = "is_power_of_2", .func = BuiltInNode_Struct_MATH_IsPowerOf2, .returnUse = ReturnUse::MustUse },
+	{ .name = "set_seed", .func = BuiltInNode_Struct_RANDOM_SetSeed, .returnUse = ReturnUse::Optional },
+	{ .name = "get_state", .func = BuiltInNode_Struct_RANDOM_GetState, .returnUse = ReturnUse::MustUse },
+	{ .name = "i32", .func = BuiltInNode_Struct_RANDOM_I32, .returnUse = ReturnUse::MustUse },
+	{ .name = "i32_range", .func = BuiltInNode_Struct_RANDOM_I32Range, .returnUse = ReturnUse::MustUse },
+	{ .name = "i64", .func = BuiltInNode_Struct_RANDOM_I64, .returnUse = ReturnUse::MustUse },
+	{ .name = "i64_range", .func = BuiltInNode_Struct_RANDOM_I64Range, .returnUse = ReturnUse::MustUse },
+	{ .name = "f32", .func = BuiltInNode_Struct_RANDOM_F32, .returnUse = ReturnUse::MustUse },
+	{ .name = "f32_range", .func = BuiltInNode_Struct_RANDOM_F32Range, .returnUse = ReturnUse::MustUse },
+	{ .name = "f64", .func = BuiltInNode_Struct_RANDOM_F64, .returnUse = ReturnUse::MustUse },
+	{ .name = "f64_range", .func = BuiltInNode_Struct_RANDOM_F64Range, .returnUse = ReturnUse::MustUse },
+	{ .name = "iproc", .func = BuiltInNode_Struct_RANDOM_IProc, .returnUse = ReturnUse::MustUse },
+	{ .name = "proc", .func = BuiltInNode_Struct_RANDOM_Proc, .returnUse = ReturnUse::MustUse },
 	{ .name = "global_count", .func = BuiltInNode_Reflect_GlobalCount, .returnUse = ReturnUse::MustUse },
 	{ .name = "local_count", .func = BuiltInNode_Reflect_LocalCount, .returnUse = ReturnUse::MustUse },
 	{ .name = "global_names", .func = BuiltInNode_Reflect_GlobalNames, .returnUse = ReturnUse::MustUse },

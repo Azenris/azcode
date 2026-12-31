@@ -303,6 +303,24 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		target = lwo;
 	};
 
+	builtInImports[ "random"_k ] = []( Value &target )
+	{
+		Value lwo( ValueType::Struct );
+		lwo.map[ "set_seed"_k ] = Value( BuiltinFunctionID::RandomSetSeed );
+		lwo.map[ "get_state"_k ] = Value( BuiltinFunctionID::RandomGetState );
+		lwo.map[ "i32"_k ] = Value( BuiltinFunctionID::RandomI32 );
+		lwo.map[ "i32_range"_k ] = Value( BuiltinFunctionID::RandomI32Range );
+		lwo.map[ "i64"_k ] = Value( BuiltinFunctionID::RandomI64 );
+		lwo.map[ "i64_range"_k ] = Value( BuiltinFunctionID::RandomI64Range );
+		lwo.map[ "f32"_k ] = Value( BuiltinFunctionID::RandomF32 );
+		lwo.map[ "f32_range"_k ] = Value( BuiltinFunctionID::RandomF32Range );
+		lwo.map[ "f64"_k ] = Value( BuiltinFunctionID::RandomF64 );
+		lwo.map[ "f64_range"_k ] = Value( BuiltinFunctionID::RandomF64Range );
+		lwo.map[ "iproc"_k ] = Value( BuiltinFunctionID::RandomIProc );
+		lwo.map[ "proc"_k ] = Value( BuiltinFunctionID::RandomProc );
+		target = lwo;
+	};
+
 	builtInImports[ "ease"_k ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );

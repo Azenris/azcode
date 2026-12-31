@@ -80,8 +80,20 @@
           "match": "\\\\."
         },
         {
+          "name": "string.quoted.double.azcode",
+          "match": "\\{\\{|\\}\\}"
+        },
+        {
+          "name": "string.quoted.double.azcode",
+          "match": "%%"
+        },
+        {
           "name": "constant.other.placeholder.azcode",
-          "match": "%(?:[0-9]+|%)"
+          "match": "%[0-9]+"
+        },
+        {
+          "name": "constant.other.placeholder.azcode",
+          "match": "\\{\\}"
         }
       ]
     },

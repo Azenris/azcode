@@ -294,6 +294,14 @@ import args
   returns an integer, `is_power_of_2` returns a boolean, `min`, `max`, and
   `clamp` preserve the selected operand's numeric type, and real-valued math
   functions return floating-point numbers.
+- `random` provides seeded random number generation: `set_seed( seed )` accepts
+  either a single seed or a 9-element state array returned by `get_state()`;
+  `i32( max )`, `i32_range( min, max )`, `i64( max )`, and
+  `i64_range( min, max )` return inclusive integer values; `f32()`, `f32( max )`,
+  `f32_range( min, max )`, `f64()`, `f64( max )`, and `f64_range( min, max )`
+  return floating-point values (the no-argument form returns a value in
+  `[0, 1)`); and `iproc( chance )` / `proc( chance )` roll a percentage chance
+  from `0` to `100`.
 - `ease` provides ease curves through `ease.ease( id, ... )` and named functions
   such as `ease.in_quad`, `ease.out_cubic`, or `ease.in_out_bounce`. Each accepts
   either a single normalized value, a percentage plus start/end values, or
