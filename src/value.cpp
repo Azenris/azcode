@@ -6,6 +6,7 @@
 #include <climits>
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 
 #include "value.h"
 #include "interpreter.h"
@@ -391,6 +392,170 @@ std::string Value::get_as_string( Interpreter *interpreter, Node *node )
 	}
 
 	value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, interpreter, node, "Cannot convert from {} to string.", *this );
+}
+
+using ValueRoundingFunction = f64 (*)( f64 );
+
+static Value value_rounding_result( f64 result )
+{
+	constexpr f64 I64LowerBound = static_cast<f64>( std::numeric_limits<i64>::lowest() );
+	constexpr f64 I64UpperBoundExclusive = -I64LowerBound;
+	if ( result >= I64LowerBound && result < I64UpperBoundExclusive )
+		return static_cast<i64>( result );
+	return result;
+}
+
+static Value value_rounding( Value &value, Interpreter *interpreter, Node *node, ValueRoundingFunction func )
+{
+	Value &deref = value.deref();
+	if ( deref.type == ValueType::NumberI32 )
+		return static_cast<i64>( deref.valueI32 );
+	if ( deref.type == ValueType::NumberI64 )
+		return deref.valueI64;
+	return value_rounding_result( func( deref.get_as_f64( interpreter, node ) ) );
+}
+
+Value Value::abs( Interpreter *interpreter, Node *node )
+{
+	Value &value = deref();
+
+	if ( value.type == ValueType::NumberI32 )
+	{
+		i64 number = value.valueI32;
+		return number < 0 ? -number : number;
+	}
+	if ( value.type == ValueType::NumberI64 )
+	{
+		i64 number = value.valueI64;
+		if ( number >= 0 )
+			return number;
+		if ( number == std::numeric_limits<i64>::lowest() )
+			return std::fabs( static_cast<f64>( number ) );
+		return -number;
+	}
+
+	return std::fabs( value.get_as_f64( interpreter, node ) );
+}
+
+Value Value::ceil( Interpreter *interpreter, Node *node )
+{
+	return value_rounding( *this, interpreter, node, static_cast<ValueRoundingFunction>( std::ceil ) );
+}
+
+Value Value::floor( Interpreter *interpreter, Node *node )
+{
+	return value_rounding( *this, interpreter, node, static_cast<ValueRoundingFunction>( std::floor ) );
+}
+
+Value Value::round( Interpreter *interpreter, Node *node )
+{
+	return value_rounding( *this, interpreter, node, static_cast<ValueRoundingFunction>( std::round ) );
+}
+
+Value Value::trunc( Interpreter *interpreter, Node *node )
+{
+	return value_rounding( *this, interpreter, node, static_cast<ValueRoundingFunction>( std::trunc ) );
+}
+
+Value Value::frac( Interpreter *interpreter, Node *node )
+{
+	f64 number = get_as_f64( interpreter, node );
+	return number - std::trunc( number );
+}
+
+Value Value::sign( Interpreter *interpreter, Node *node )
+{
+	Value &value = deref();
+
+	if ( value.type == ValueType::NumberI32 )
+		return static_cast<i64>( value.valueI32 > 0 ? 1 : value.valueI32 < 0 ? -1 : 0 );
+	if ( value.type == ValueType::NumberI64 )
+		return static_cast<i64>( value.valueI64 > 0 ? 1 : value.valueI64 < 0 ? -1 : 0 );
+
+	f64 number = value.get_as_f64( interpreter, node );
+	if ( std::isnan( number ) )
+		return static_cast<i64>( 0 );
+	return static_cast<i64>( number > 0 ? 1 : number < 0 ? -1 : 0 );
+}
+
+Value Value::sqrt( Interpreter *interpreter, Node *node )
+{
+	return std::sqrt( get_as_f64( interpreter, node ) );
+}
+
+Value Value::cbrt( Interpreter *interpreter, Node *node )
+{
+	return std::cbrt( get_as_f64( interpreter, node ) );
+}
+
+Value Value::exp( Interpreter *interpreter, Node *node )
+{
+	return std::exp( get_as_f64( interpreter, node ) );
+}
+
+Value Value::exp2( Interpreter *interpreter, Node *node )
+{
+	return std::exp2( get_as_f64( interpreter, node ) );
+}
+
+Value Value::log( Interpreter *interpreter, Node *node )
+{
+	return std::log( get_as_f64( interpreter, node ) );
+}
+
+Value Value::log10( Interpreter *interpreter, Node *node )
+{
+	return std::log10( get_as_f64( interpreter, node ) );
+}
+
+Value Value::log2( Interpreter *interpreter, Node *node )
+{
+	return std::log2( get_as_f64( interpreter, node ) );
+}
+
+Value Value::sin( Interpreter *interpreter, Node *node )
+{
+	return std::sin( get_as_f64( interpreter, node ) );
+}
+
+Value Value::cos( Interpreter *interpreter, Node *node )
+{
+	return std::cos( get_as_f64( interpreter, node ) );
+}
+
+Value Value::tan( Interpreter *interpreter, Node *node )
+{
+	return std::tan( get_as_f64( interpreter, node ) );
+}
+
+Value Value::asin( Interpreter *interpreter, Node *node )
+{
+	return std::asin( get_as_f64( interpreter, node ) );
+}
+
+Value Value::acos( Interpreter *interpreter, Node *node )
+{
+	return std::acos( get_as_f64( interpreter, node ) );
+}
+
+Value Value::atan( Interpreter *interpreter, Node *node )
+{
+	return std::atan( get_as_f64( interpreter, node ) );
+}
+
+Value Value::sinh( Interpreter *interpreter, Node *node )
+{
+	return std::sinh( get_as_f64( interpreter, node ) );
+}
+
+Value Value::cosh( Interpreter *interpreter, Node *node )
+{
+	return std::cosh( get_as_f64( interpreter, node ) );
+}
+
+Value Value::tanh( Interpreter *interpreter, Node *node )
+{
+	return std::tanh( get_as_f64( interpreter, node ) );
 }
 
 i64 Value::count() const

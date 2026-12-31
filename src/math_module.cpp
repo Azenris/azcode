@@ -1,24 +1,25 @@
 
 #include <cmath>
-#include <limits>
 
 #include "math_module.h"
 #include "interpreter.h"
 
-using UnaryMathFunction = f64 (*)( f64 );
 using BinaryMathFunction = f64 (*)( f64, f64 );
+using UnaryValueMethod = Value ( Value::* )( Interpreter *, Node * );
 
 static f64 math_arg_f64( Interpreter *interpreter, Node *arg )
 {
 	return interpreter->run( arg ).get_as_f64( interpreter, arg );
 }
 
-static Value math_unary( Interpreter *interpreter, Value &self, Node *args, UnaryMathFunction func, const char *name )
+static Value math_unary( Interpreter *interpreter, Value &self, Node *args, UnaryValueMethod method, const char *name )
 {
 	(void)self;
 	interpreter->expect_arg( name, args, 1 );
 	Arg arg = &args->children[ 0 ];
-	return func( math_arg_f64( interpreter, arg ) );
+	Node *argNode = arg;
+	Value value = interpreter->run( argNode );
+	return ( value.*method )( interpreter, argNode );
 }
 
 static Value math_binary( Interpreter *interpreter, Value &self, Node *args, BinaryMathFunction func, const char *name )
@@ -33,136 +34,74 @@ static Value math_binary( Interpreter *interpreter, Value &self, Node *args, Bin
 	return func( left, right );
 }
 
-static Value math_rounding( Interpreter *interpreter, Value &self, Node *args, UnaryMathFunction func, const char *name )
-{
-	(void)self;
-	interpreter->expect_arg( name, args, 1 );
-	Arg arg = &args->children[ 0 ];
-	Value value = interpreter->run( arg );
-	Value &deref = value.deref();
-
-	if ( deref.type == ValueType::NumberI32 )
-		return static_cast<i64>( deref.valueI32 );
-	if ( deref.type == ValueType::NumberI64 )
-		return deref.valueI64;
-
-	f64 result = func( deref.get_as_f64( interpreter, arg ) );
-
-	constexpr f64 I64LowerBound = static_cast<f64>( std::numeric_limits<i64>::lowest() );
-	constexpr f64 I64UpperBoundExclusive = -I64LowerBound;
-	if ( result >= I64LowerBound && result < I64UpperBoundExclusive )
-		return static_cast<i64>( result );
-
-	return result;
-}
-
 Value BuiltInNode_Struct_MATH_Abs( Interpreter *interpreter, Value &self, Node *args )
 {
-	(void)self;
-	interpreter->expect_arg( "abs", args, 1 );
-	Arg arg = &args->children[ 0 ];
-	Value value = interpreter->run( arg );
-	Value &deref = value.deref();
-
-	if ( deref.type == ValueType::NumberI32 )
-	{
-		i64 number = deref.valueI32;
-		return number < 0 ? -number : number;
-	}
-	if ( deref.type == ValueType::NumberI64 )
-	{
-		i64 number = deref.valueI64;
-		if ( number >= 0 )
-			return number;
-		if ( number == std::numeric_limits<i64>::lowest() )
-			return std::fabs( static_cast<f64>( number ) );
-		return -number;
-	}
-
-	return std::fabs( deref.get_as_f64( interpreter, arg ) );
+	return math_unary( interpreter, self, args, &Value::abs, "abs" );
 }
 
 Value BuiltInNode_Struct_MATH_Ceil( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_rounding( interpreter, self, args, static_cast<UnaryMathFunction>( std::ceil ), "ceil" );
+	return math_unary( interpreter, self, args, &Value::ceil, "ceil" );
 }
 
 Value BuiltInNode_Struct_MATH_Floor( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_rounding( interpreter, self, args, static_cast<UnaryMathFunction>( std::floor ), "floor" );
+	return math_unary( interpreter, self, args, &Value::floor, "floor" );
 }
 
 Value BuiltInNode_Struct_MATH_Round( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_rounding( interpreter, self, args, static_cast<UnaryMathFunction>( std::round ), "round" );
+	return math_unary( interpreter, self, args, &Value::round, "round" );
 }
 
 Value BuiltInNode_Struct_MATH_Trunc( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_rounding( interpreter, self, args, static_cast<UnaryMathFunction>( std::trunc ), "trunc" );
+	return math_unary( interpreter, self, args, &Value::trunc, "trunc" );
 }
 
 Value BuiltInNode_Struct_MATH_Frac( Interpreter *interpreter, Value &self, Node *args )
 {
-	(void)self;
-	interpreter->expect_arg( "frac", args, 1 );
-	Arg arg = &args->children[ 0 ];
-	f64 number = math_arg_f64( interpreter, arg );
-	return number - std::trunc( number );
+	return math_unary( interpreter, self, args, &Value::frac, "frac" );
 }
 
 Value BuiltInNode_Struct_MATH_Sign( Interpreter *interpreter, Value &self, Node *args )
 {
-	(void)self;
-	interpreter->expect_arg( "sign", args, 1 );
-	Arg arg = &args->children[ 0 ];
-	Value value = interpreter->run( arg );
-	Value &deref = value.deref();
-
-	if ( deref.type == ValueType::NumberI32 )
-		return static_cast<i64>( deref.valueI32 > 0 ? 1 : deref.valueI32 < 0 ? -1 : 0 );
-	if ( deref.type == ValueType::NumberI64 )
-		return static_cast<i64>( deref.valueI64 > 0 ? 1 : deref.valueI64 < 0 ? -1 : 0 );
-
-	f64 number = deref.get_as_f64( interpreter, arg );
-	if ( std::isnan( number ) )
-		return static_cast<i64>( 0 );
-	return static_cast<i64>( number > 0 ? 1 : number < 0 ? -1 : 0 );
+	return math_unary( interpreter, self, args, &Value::sign, "sign" );
 }
 
 Value BuiltInNode_Struct_MATH_Sqrt( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::sqrt ), "sqrt" );
+	return math_unary( interpreter, self, args, &Value::sqrt, "sqrt" );
 }
 
 Value BuiltInNode_Struct_MATH_Cbrt( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::cbrt ), "cbrt" );
+	return math_unary( interpreter, self, args, &Value::cbrt, "cbrt" );
 }
 
 Value BuiltInNode_Struct_MATH_Exp( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::exp ), "exp" );
+	return math_unary( interpreter, self, args, &Value::exp, "exp" );
 }
 
 Value BuiltInNode_Struct_MATH_Exp2( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::exp2 ), "exp2" );
+	return math_unary( interpreter, self, args, &Value::exp2, "exp2" );
 }
 
 Value BuiltInNode_Struct_MATH_Log( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::log ), "log" );
+	return math_unary( interpreter, self, args, &Value::log, "log" );
 }
 
 Value BuiltInNode_Struct_MATH_Log10( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::log10 ), "log10" );
+	return math_unary( interpreter, self, args, &Value::log10, "log10" );
 }
 
 Value BuiltInNode_Struct_MATH_Log2( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::log2 ), "log2" );
+	return math_unary( interpreter, self, args, &Value::log2, "log2" );
 }
 
 Value BuiltInNode_Struct_MATH_Pow( Interpreter *interpreter, Value &self, Node *args )
@@ -172,32 +111,32 @@ Value BuiltInNode_Struct_MATH_Pow( Interpreter *interpreter, Value &self, Node *
 
 Value BuiltInNode_Struct_MATH_Sin( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::sin ), "sin" );
+	return math_unary( interpreter, self, args, &Value::sin, "sin" );
 }
 
 Value BuiltInNode_Struct_MATH_Cos( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::cos ), "cos" );
+	return math_unary( interpreter, self, args, &Value::cos, "cos" );
 }
 
 Value BuiltInNode_Struct_MATH_Tan( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::tan ), "tan" );
+	return math_unary( interpreter, self, args, &Value::tan, "tan" );
 }
 
 Value BuiltInNode_Struct_MATH_Asin( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::asin ), "asin" );
+	return math_unary( interpreter, self, args, &Value::asin, "asin" );
 }
 
 Value BuiltInNode_Struct_MATH_Acos( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::acos ), "acos" );
+	return math_unary( interpreter, self, args, &Value::acos, "acos" );
 }
 
 Value BuiltInNode_Struct_MATH_Atan( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::atan ), "atan" );
+	return math_unary( interpreter, self, args, &Value::atan, "atan" );
 }
 
 Value BuiltInNode_Struct_MATH_Atan2( Interpreter *interpreter, Value &self, Node *args )
@@ -207,17 +146,17 @@ Value BuiltInNode_Struct_MATH_Atan2( Interpreter *interpreter, Value &self, Node
 
 Value BuiltInNode_Struct_MATH_Sinh( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::sinh ), "sinh" );
+	return math_unary( interpreter, self, args, &Value::sinh, "sinh" );
 }
 
 Value BuiltInNode_Struct_MATH_Cosh( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::cosh ), "cosh" );
+	return math_unary( interpreter, self, args, &Value::cosh, "cosh" );
 }
 
 Value BuiltInNode_Struct_MATH_Tanh( Interpreter *interpreter, Value &self, Node *args )
 {
-	return math_unary( interpreter, self, args, static_cast<UnaryMathFunction>( std::tanh ), "tanh" );
+	return math_unary( interpreter, self, args, &Value::tanh, "tanh" );
 }
 
 Value BuiltInNode_Struct_MATH_Hypot( Interpreter *interpreter, Value &self, Node *args )
