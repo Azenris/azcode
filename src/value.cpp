@@ -176,16 +176,16 @@ Value::Value( ValueType type )
 	switch ( type )
 	{
 	case ValueType::Struct:
-		map[ "parent" ] = nullptr;
-		map[ "count" ] = Value( BuiltinFunctionID::Count );
+		map[ "parent"_k ] = nullptr;
+		map[ "count"_k ] = Value( BuiltinFunctionID::Count );
 		break;
 
 	case ValueType::Arr:
-		map[ "count" ] = Value( BuiltinFunctionID::Count );
-		map[ "push" ] = Value( BuiltinFunctionID::ArrPush );
-		map[ "pop" ] = Value( BuiltinFunctionID::ArrPop );
-		map[ "sort" ] = Value( BuiltinFunctionID::ArrSort );
-		map[ "tally" ] = Value( BuiltinFunctionID::ArrTally );
+		map[ "count"_k ] = Value( BuiltinFunctionID::Count );
+		map[ "push"_k ] = Value( BuiltinFunctionID::ArrPush );
+		map[ "pop"_k ] = Value( BuiltinFunctionID::ArrPop );
+		map[ "sort"_k ] = Value( BuiltinFunctionID::ArrSort );
+		map[ "tally"_k ] = Value( BuiltinFunctionID::ArrTally );
 		break;
 
 	default:
@@ -246,7 +246,7 @@ void Value::update_parent( Value *parent )
 	if ( type != ValueType::Struct )
 		return;
 
-	Value &value = map[ "parent" ];
+	Value &value = map[ "parent"_k ];
 	value.type = ValueType::Reference;
 	value.scope = SCOPE_NONE;
 	value.valueRef = parent;

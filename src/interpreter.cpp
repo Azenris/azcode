@@ -214,7 +214,7 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 
 	filenames = std::move( files );
 
-	builtInImports[ "args" ] = [this]( Value &target )
+	builtInImports[ "args"_k ] = [this]( Value &target )
 	{
 		Value arr( ValueType::Arr );
 		for ( auto arg : programArgs )
@@ -222,87 +222,87 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		target = arr;
 	};
 
-	builtInImports[ "os" ] = []( Value &target )
+	builtInImports[ "os"_k ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );
-		lwo.map[ "name" ] = OS_NAME;
-		lwo.map[ "mkdir" ] = Value( BuiltinFunctionID::OSMkDir );
-		lwo.map[ "rm" ] = Value( BuiltinFunctionID::OSRm );
-		lwo.map[ "open" ] = Value( BuiltinFunctionID::OSOpen );
-		lwo.map[ "close" ] = Value( BuiltinFunctionID::OSClose );
-		lwo.map[ "exists" ] = Value( BuiltinFunctionID::OSExists );
-		lwo.map[ "file_size" ] = Value( BuiltinFunctionID::OSFileSize );
-		lwo.map[ "read" ] = Value( BuiltinFunctionID::OSRead );
-		lwo.map[ "read_line" ] = Value( BuiltinFunctionID::OSReadLine );
-		lwo.map[ "read_file" ] = Value( BuiltinFunctionID::OSReadFile );
-		lwo.map[ "write" ] = Value( BuiltinFunctionID::OSWrite );
-		lwo.map[ "write_line" ] = Value( BuiltinFunctionID::OSWriteLine );
-		lwo.map[ "get_time" ] = Value( BuiltinFunctionID::OSGetTime );
-		lwo.map[ "get_date" ] = Value( BuiltinFunctionID::OSGetDate );
+		lwo.map[ "name"_k ] = OS_NAME;
+		lwo.map[ "mkdir"_k ] = Value( BuiltinFunctionID::OSMkDir );
+		lwo.map[ "rm"_k ] = Value( BuiltinFunctionID::OSRm );
+		lwo.map[ "open"_k ] = Value( BuiltinFunctionID::OSOpen );
+		lwo.map[ "close"_k ] = Value( BuiltinFunctionID::OSClose );
+		lwo.map[ "exists"_k ] = Value( BuiltinFunctionID::OSExists );
+		lwo.map[ "file_size"_k ] = Value( BuiltinFunctionID::OSFileSize );
+		lwo.map[ "read"_k ] = Value( BuiltinFunctionID::OSRead );
+		lwo.map[ "read_line"_k ] = Value( BuiltinFunctionID::OSReadLine );
+		lwo.map[ "read_file"_k ] = Value( BuiltinFunctionID::OSReadFile );
+		lwo.map[ "write"_k ] = Value( BuiltinFunctionID::OSWrite );
+		lwo.map[ "write_line"_k ] = Value( BuiltinFunctionID::OSWriteLine );
+		lwo.map[ "get_time"_k ] = Value( BuiltinFunctionID::OSGetTime );
+		lwo.map[ "get_date"_k ] = Value( BuiltinFunctionID::OSGetDate );
 		target = lwo;
 	};
 
-	builtInImports[ "net" ] = []( Value &target )
+	builtInImports[ "net"_k ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );
-		lwo.map[ "init" ] = Value( BuiltinFunctionID::NetInit );
-		lwo.map[ "quit" ] = Value( BuiltinFunctionID::NetQuit );
-		lwo.map[ "sockopen" ] = Value( BuiltinFunctionID::NetSockOpen );
-		lwo.map[ "sockvalid" ] = Value( BuiltinFunctionID::NetSockValid );
-		lwo.map[ "sockclose" ] = Value( BuiltinFunctionID::NetSockClose );
-		lwo.map[ "socktimeout" ] = Value( BuiltinFunctionID::NetSockTimeout );
-		lwo.map[ "sockname" ] = Value( BuiltinFunctionID::NetSockName );
-		lwo.map[ "bind" ] = Value( BuiltinFunctionID::NetBind );
-		lwo.map[ "listen" ] = Value( BuiltinFunctionID::NetListen );
-		lwo.map[ "connect" ] = Value( BuiltinFunctionID::NetConnect );
-		lwo.map[ "send" ] = Value( BuiltinFunctionID::NetSend );
-		lwo.map[ "recv" ] = Value( BuiltinFunctionID::NetRecv );
+		lwo.map[ "init"_k ] = Value( BuiltinFunctionID::NetInit );
+		lwo.map[ "quit"_k ] = Value( BuiltinFunctionID::NetQuit );
+		lwo.map[ "sockopen"_k ] = Value( BuiltinFunctionID::NetSockOpen );
+		lwo.map[ "sockvalid"_k ] = Value( BuiltinFunctionID::NetSockValid );
+		lwo.map[ "sockclose"_k ] = Value( BuiltinFunctionID::NetSockClose );
+		lwo.map[ "socktimeout"_k ] = Value( BuiltinFunctionID::NetSockTimeout );
+		lwo.map[ "sockname"_k ] = Value( BuiltinFunctionID::NetSockName );
+		lwo.map[ "bind"_k ] = Value( BuiltinFunctionID::NetBind );
+		lwo.map[ "listen"_k ] = Value( BuiltinFunctionID::NetListen );
+		lwo.map[ "connect"_k ] = Value( BuiltinFunctionID::NetConnect );
+		lwo.map[ "send"_k ] = Value( BuiltinFunctionID::NetSend );
+		lwo.map[ "recv"_k ] = Value( BuiltinFunctionID::NetRecv );
 		target = lwo;
 	};
 
-	builtInImports[ "math" ] = []( Value &target )
+	builtInImports[ "math"_k ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );
-		lwo.map[ "abs" ] = Value( BuiltinFunctionID::MathAbs );
-		lwo.map[ "ceil" ] = Value( BuiltinFunctionID::MathCeil );
-		lwo.map[ "floor" ] = Value( BuiltinFunctionID::MathFloor );
-		lwo.map[ "round" ] = Value( BuiltinFunctionID::MathRound );
-		lwo.map[ "trunc" ] = Value( BuiltinFunctionID::MathTrunc );
-		lwo.map[ "frac" ] = Value( BuiltinFunctionID::MathFrac );
-		lwo.map[ "sign" ] = Value( BuiltinFunctionID::MathSign );
-		lwo.map[ "sqrt" ] = Value( BuiltinFunctionID::MathSqrt );
-		lwo.map[ "cbrt" ] = Value( BuiltinFunctionID::MathCbrt );
-		lwo.map[ "exp" ] = Value( BuiltinFunctionID::MathExp );
-		lwo.map[ "exp2" ] = Value( BuiltinFunctionID::MathExp2 );
-		lwo.map[ "log" ] = Value( BuiltinFunctionID::MathLog );
-		lwo.map[ "log10" ] = Value( BuiltinFunctionID::MathLog10 );
-		lwo.map[ "log2" ] = Value( BuiltinFunctionID::MathLog2 );
-		lwo.map[ "pow" ] = Value( BuiltinFunctionID::MathPow );
-		lwo.map[ "sin" ] = Value( BuiltinFunctionID::MathSin );
-		lwo.map[ "cos" ] = Value( BuiltinFunctionID::MathCos );
-		lwo.map[ "tan" ] = Value( BuiltinFunctionID::MathTan );
-		lwo.map[ "asin" ] = Value( BuiltinFunctionID::MathAsin );
-		lwo.map[ "acos" ] = Value( BuiltinFunctionID::MathAcos );
-		lwo.map[ "atan" ] = Value( BuiltinFunctionID::MathAtan );
-		lwo.map[ "atan2" ] = Value( BuiltinFunctionID::MathAtan2 );
-		lwo.map[ "sinh" ] = Value( BuiltinFunctionID::MathSinh );
-		lwo.map[ "cosh" ] = Value( BuiltinFunctionID::MathCosh );
-		lwo.map[ "tanh" ] = Value( BuiltinFunctionID::MathTanh );
-		lwo.map[ "hypot" ] = Value( BuiltinFunctionID::MathHypot );
+		lwo.map[ "abs"_k ] = Value( BuiltinFunctionID::MathAbs );
+		lwo.map[ "ceil"_k ] = Value( BuiltinFunctionID::MathCeil );
+		lwo.map[ "floor"_k ] = Value( BuiltinFunctionID::MathFloor );
+		lwo.map[ "round"_k ] = Value( BuiltinFunctionID::MathRound );
+		lwo.map[ "trunc"_k ] = Value( BuiltinFunctionID::MathTrunc );
+		lwo.map[ "frac"_k ] = Value( BuiltinFunctionID::MathFrac );
+		lwo.map[ "sign"_k ] = Value( BuiltinFunctionID::MathSign );
+		lwo.map[ "sqrt"_k ] = Value( BuiltinFunctionID::MathSqrt );
+		lwo.map[ "cbrt"_k ] = Value( BuiltinFunctionID::MathCbrt );
+		lwo.map[ "exp"_k ] = Value( BuiltinFunctionID::MathExp );
+		lwo.map[ "exp2"_k ] = Value( BuiltinFunctionID::MathExp2 );
+		lwo.map[ "log"_k ] = Value( BuiltinFunctionID::MathLog );
+		lwo.map[ "log10"_k ] = Value( BuiltinFunctionID::MathLog10 );
+		lwo.map[ "log2"_k ] = Value( BuiltinFunctionID::MathLog2 );
+		lwo.map[ "pow"_k ] = Value( BuiltinFunctionID::MathPow );
+		lwo.map[ "sin"_k ] = Value( BuiltinFunctionID::MathSin );
+		lwo.map[ "cos"_k ] = Value( BuiltinFunctionID::MathCos );
+		lwo.map[ "tan"_k ] = Value( BuiltinFunctionID::MathTan );
+		lwo.map[ "asin"_k ] = Value( BuiltinFunctionID::MathAsin );
+		lwo.map[ "acos"_k ] = Value( BuiltinFunctionID::MathAcos );
+		lwo.map[ "atan"_k ] = Value( BuiltinFunctionID::MathAtan );
+		lwo.map[ "atan2"_k ] = Value( BuiltinFunctionID::MathAtan2 );
+		lwo.map[ "sinh"_k ] = Value( BuiltinFunctionID::MathSinh );
+		lwo.map[ "cosh"_k ] = Value( BuiltinFunctionID::MathCosh );
+		lwo.map[ "tanh"_k ] = Value( BuiltinFunctionID::MathTanh );
+		lwo.map[ "hypot"_k ] = Value( BuiltinFunctionID::MathHypot );
 		target = lwo;
 	};
 
-	builtInImports[ "reflect" ] = []( Value &target )
+	builtInImports[ "reflect"_k ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );
-		lwo.map[ "global_count" ] = Value( BuiltinFunctionID::ReflectGlobalCount );
-		lwo.map[ "local_count" ] = Value( BuiltinFunctionID::ReflectLocalCount );
-		lwo.map[ "global_names" ] = Value( BuiltinFunctionID::ReflectGlobalNames );
-		lwo.map[ "local_names" ] = Value( BuiltinFunctionID::ReflectLocalNames );
-		lwo.map[ "global_variables" ] = Value( BuiltinFunctionID::ReflectGlobalVariables );
-		lwo.map[ "local_variables" ] = Value( BuiltinFunctionID::ReflectLocalVariables );
-		lwo.map[ "variable_type" ] = Value( BuiltinFunctionID::ReflectVariableType );
-		lwo.map[ "delete_global" ] = Value( BuiltinFunctionID::ReflectDeleteGlobal );
+		lwo.map[ "global_count"_k ] = Value( BuiltinFunctionID::ReflectGlobalCount );
+		lwo.map[ "local_count"_k ] = Value( BuiltinFunctionID::ReflectLocalCount );
+		lwo.map[ "global_names"_k ] = Value( BuiltinFunctionID::ReflectGlobalNames );
+		lwo.map[ "local_names"_k ] = Value( BuiltinFunctionID::ReflectLocalNames );
+		lwo.map[ "global_variables"_k ] = Value( BuiltinFunctionID::ReflectGlobalVariables );
+		lwo.map[ "local_variables"_k ] = Value( BuiltinFunctionID::ReflectLocalVariables );
+		lwo.map[ "variable_type"_k ] = Value( BuiltinFunctionID::ReflectVariableType );
+		lwo.map[ "delete_global"_k ] = Value( BuiltinFunctionID::ReflectDeleteGlobal );
 		target = lwo;
 	};
 
@@ -797,12 +797,12 @@ Value Interpreter::run( Node *node )
 				i64 index = 0;
 
 				v.type = ValueType::Struct;
-				Value &key = v.map[ "key" ];
-				Value &value = v.map[ "value" ];
+				Value &key = v.map[ "key"_k ];
+				Value &value = v.map[ "value"_k ];
 
 				for ( auto &entry : id.map )
 				{
-					key = entry.first;
+					key = entry.first.name;
 					value = entry.second;
 					idx = index;
 

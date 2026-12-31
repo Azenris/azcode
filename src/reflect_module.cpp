@@ -64,10 +64,10 @@ static Value reflect_variable_details( const Scope &scope, const char *scopeName
 		const Value &value = scope.variables[ i ]->deref();
 
 		Value detail( ValueType::Struct );
-		detail.map[ "name" ] = reflect_variable_name( scope, i );
-		detail.map[ "scope" ] = scopeName;
-		detail.map[ "type" ] = std::format( "ValueType::{}", value.type );
-		detail.map[ "value" ] = value;
+		detail.map[ "name"_k ] = reflect_variable_name( scope, i );
+		detail.map[ "scope"_k ] = scopeName;
+		detail.map[ "type"_k ] = std::format( "ValueType::{}", value.type );
+		detail.map[ "value"_k ] = value;
 		variables.arr.push_back( detail );
 	}
 	return variables;

@@ -25,7 +25,7 @@ struct Interpreter
 	std::vector<Scope> scope;
 	Value *chainedDotAccess = nullptr;
 	std::vector<std::string> filenames;
-	std::unordered_map<std::string, std::function<void( Value & )>> builtInImports;
+	std::unordered_map<StringKey, std::function<void( Value & )>, StringKeyHasher> builtInImports;
 	std::vector<std::string> programArgs;
 	Node *directAssignmentTarget = nullptr;
 	bool hasReturn = false;

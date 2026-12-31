@@ -1,8 +1,10 @@
 
 #pragma once
 
+#include <cstddef>
 #include <vector>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <iosfwd>
 #include <fstream>
@@ -32,6 +34,68 @@ enum class ReturnUse
 	MustAssign,
 };
 
+constexpr u64 string_key_hash( std::string_view str )
+{
+	u64 hash = 14695981039346656037ull;
+	for ( std::size_t i = 0; i < str.size(); ++i )
+	{
+		hash ^= static_cast<u8>( str[ i ] );
+		hash *= 1099511628211ull;
+	}
+	return hash;
+}
+
+struct StringKeyLiteral
+{
+	u64 hash;
+	std::string_view name;
+};
+
+consteval StringKeyLiteral operator ""_k( const char *str, std::size_t length )
+{
+	std::string_view name( str, length );
+	return { string_key_hash( name ), name };
+}
+
+struct StringKey
+{
+	u64 hash = 0;
+	std::string name;
+
+	StringKey() = default;
+
+	StringKey( const StringKeyLiteral &key )
+		: hash( key.hash )
+		, name( key.name )
+	{
+	}
+
+	StringKey( const std::string &key )
+		: hash( string_key_hash( key ) )
+		, name( key )
+	{
+	}
+
+	StringKey( std::string &&key )
+		: hash( string_key_hash( key ) )
+		, name( std::move( key ) )
+	{
+	}
+
+	bool operator == ( const StringKey &rhs ) const
+	{
+		return hash == rhs.hash && name == rhs.name;
+	}
+};
+
+struct StringKeyHasher
+{
+	std::size_t operator()( const StringKey &key ) const noexcept
+	{
+		return static_cast<std::size_t>( key.hash );
+	}
+};
+
 struct Value
 {
 	using InBuiltFunc = Value (*)( Interpreter *interpreter, Value &self, Node *args );
@@ -54,7 +118,7 @@ struct Value
 	std::shared_ptr<std::fstream> file;
 	std::string valueString;
 	std::vector<Value> arr;
-	std::unordered_map<std::string, Value> map;
+	std::unordered_map<StringKey, Value, StringKeyHasher> map;
 	ReturnUse returnUse = ReturnUse::Optional;
 
 	// -- --
@@ -304,12 +368,12 @@ struct std::formatter<Value> : std::formatter<string_view>
 				{
 					auto entry = []( std::string &temp, auto iter, bool &f )
 					{
-						if ( iter->first != "parent" )
+						if ( iter->first.name != "parent" )
 						{
 							if ( f )
-								std::format_to( std::back_inserter( temp ), "{}:{}", iter->first, iter->second );
+								std::format_to( std::back_inserter( temp ), "{}:{}", iter->first.name, iter->second );
 							else
-								std::format_to( std::back_inserter( temp ), ", {}:{}", iter->first, iter->second );
+								std::format_to( std::back_inserter( temp ), ", {}:{}", iter->first.name, iter->second );
 							f = false;
 						}
 					};
