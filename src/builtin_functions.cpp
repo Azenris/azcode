@@ -8,6 +8,7 @@
 #include "modules/os_module.h"
 #include "modules/net_module.h"
 #include "modules/math_module.h"
+#include "modules/hash_module.h"
 #include "modules/random_module.h"
 #include "modules/ease_module.h"
 #include "modules/reflect_module.h"
@@ -157,6 +158,9 @@ const BuiltinFunction BUILTIN_FUNCTIONS[] =
 	{ .name = "clamp", .func = BuiltInNode_Struct_MATH_Clamp, .returnUse = ReturnUse::MustUse },
 	{ .name = "next_power_of_2", .func = BuiltInNode_Struct_MATH_NextPowerOf2, .returnUse = ReturnUse::MustUse },
 	{ .name = "is_power_of_2", .func = BuiltInNode_Struct_MATH_IsPowerOf2, .returnUse = ReturnUse::MustUse },
+	{ .name = "crc32", .func = BuiltInNode_Struct_HASH_CRC32, .returnUse = ReturnUse::MustUse },
+	{ .name = "fnv_1a", .func = BuiltInNode_Struct_HASH_FNV1a, .returnUse = ReturnUse::MustUse },
+	{ .name = "murmur", .func = BuiltInNode_Struct_HASH_Murmur, .returnUse = ReturnUse::MustUse },
 	{ .name = "set_seed", .func = BuiltInNode_Struct_RANDOM_SetSeed, .returnUse = ReturnUse::Optional },
 	{ .name = "get_state", .func = BuiltInNode_Struct_RANDOM_GetState, .returnUse = ReturnUse::MustUse },
 	{ .name = "i32", .func = BuiltInNode_Struct_RANDOM_I32, .returnUse = ReturnUse::MustUse },

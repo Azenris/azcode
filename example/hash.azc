@@ -1,0 +1,21 @@
+
+import hash
+
+// CRC32 over strings, optional prefix lengths, and byte arrays.
+assert hash.crc32( "" ) == 0
+assert hash.crc32( "123456789" ) == 3421780262
+assert hash.crc32( "hello" ) == 907060870
+assert hash.crc32( "hello", 3 ) == 3842765083
+assert hash.crc32( [ 104, 101, 108, 108, 111 ] ) == 907060870
+assert hash.crc32( [ 104, 101, 108, 108, 111 ], 2 ) == 3508889223
+assert hash.crc32( [ 1, 2, 3 ] ) == 1438416925
+
+// FNV-1a over three sequential integer blocks.
+assert hash.fnv_1a( 305419896, 2596069104, 42 ) == 4409915054623535661
+assert hash.fnv_1a( 1, 2, 3 ) == 0 - 3410805910829992533
+assert hash.fnv_1a( 1, 2, 3 ) != hash.fnv_1a( 3, 2, 1 )
+
+// Murmur-style 32-bit hash over two integer blocks.
+assert hash.murmur( 0, 0 ) == 0
+assert hash.murmur( 1, 2 ) == 2765607644
+assert hash.murmur( 1, 2 ) != hash.murmur( 2, 1 )

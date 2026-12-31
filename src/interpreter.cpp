@@ -303,6 +303,15 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		target = lwo;
 	};
 
+	builtInImports[ "hash"_k ] = []( Value &target )
+	{
+		Value lwo( ValueType::Struct );
+		lwo.map[ "crc32"_k ] = Value( BuiltinFunctionID::HashCrc32 );
+		lwo.map[ "fnv_1a"_k ] = Value( BuiltinFunctionID::HashFnv1a );
+		lwo.map[ "murmur"_k ] = Value( BuiltinFunctionID::HashMurmur );
+		target = lwo;
+	};
+
 	builtInImports[ "random"_k ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );

@@ -294,6 +294,10 @@ import args
   returns an integer, `is_power_of_2` returns a boolean, `min`, `max`, and
   `clamp` preserve the selected operand's numeric type, and real-valued math
   functions return floating-point numbers.
+- `hash` provides hashing helpers: `crc32( data )` (or `crc32( data, size )`)
+  accepts a string or an array of byte values; `fnv_1a( a, b, c )` hashes three
+  integer values to a 64-bit result; and `murmur( a, b )` hashes two integer
+  values to a 32-bit result.
 - `random` provides seeded random number generation: `set_seed( seed )` accepts
   either a single seed or a 9-element state array returned by `get_state()`;
   `i32( max )`, `i32_range( min, max )`, `i64( max )`, and
