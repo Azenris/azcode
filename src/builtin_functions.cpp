@@ -5,10 +5,11 @@
 
 #include "builtin_functions.h"
 #include "interpreter.h"
-#include "os_module.h"
-#include "net_module.h"
-#include "math_module.h"
-#include "reflect_module.h"
+#include "modules/os_module.h"
+#include "modules/net_module.h"
+#include "modules/math_module.h"
+#include "modules/ease_module.h"
+#include "modules/reflect_module.h"
 
 static Value BuiltInNode_Count( Interpreter *interpreter, Value &self, Node *args )
 {
@@ -158,6 +159,38 @@ const BuiltinFunction BUILTIN_FUNCTIONS[] =
 	{ .name = "local_variables", .func = BuiltInNode_Reflect_LocalVariables, .returnUse = ReturnUse::MustUse },
 	{ .name = "variable_type", .func = BuiltInNode_Reflect_VariableType, .returnUse = ReturnUse::MustUse },
 	{ .name = "delete_global", .func = BuiltInNode_Reflect_DeleteGlobal, .returnUse = ReturnUse::Optional },
+	{ .name = "linear", .func = BuiltInNode_Ease_Linear, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_quad", .func = BuiltInNode_Ease_InQuad, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_quad", .func = BuiltInNode_Ease_OutQuad, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_quad", .func = BuiltInNode_Ease_InOutQuad, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_cubic", .func = BuiltInNode_Ease_InCubic, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_cubic", .func = BuiltInNode_Ease_OutCubic, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_cubic", .func = BuiltInNode_Ease_InOutCubic, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_quart", .func = BuiltInNode_Ease_InQuart, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_quart", .func = BuiltInNode_Ease_OutQuart, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_quart", .func = BuiltInNode_Ease_InOutQuart, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_quint", .func = BuiltInNode_Ease_InQuint, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_quint", .func = BuiltInNode_Ease_OutQuint, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_quint", .func = BuiltInNode_Ease_InOutQuint, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_sine", .func = BuiltInNode_Ease_InSine, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_sine", .func = BuiltInNode_Ease_OutSine, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_sine", .func = BuiltInNode_Ease_InOutSine, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_circ", .func = BuiltInNode_Ease_InCirc, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_circ", .func = BuiltInNode_Ease_OutCirc, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_circ", .func = BuiltInNode_Ease_InOutCirc, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_expo", .func = BuiltInNode_Ease_InExpo, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_expo", .func = BuiltInNode_Ease_OutExpo, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_expo", .func = BuiltInNode_Ease_InOutExpo, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_elastic", .func = BuiltInNode_Ease_InElastic, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_elastic", .func = BuiltInNode_Ease_OutElastic, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_elastic", .func = BuiltInNode_Ease_InOutElastic, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_back", .func = BuiltInNode_Ease_InBack, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_back", .func = BuiltInNode_Ease_OutBack, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_back", .func = BuiltInNode_Ease_InOutBack, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_bounce", .func = BuiltInNode_Ease_InBounce, .returnUse = ReturnUse::MustUse },
+	{ .name = "out_bounce", .func = BuiltInNode_Ease_OutBounce, .returnUse = ReturnUse::MustUse },
+	{ .name = "in_out_bounce", .func = BuiltInNode_Ease_InOutBounce, .returnUse = ReturnUse::MustUse },
+	{ .name = "ease", .func = BuiltInNode_Ease_Ease, .returnUse = ReturnUse::MustUse },
 };
 
 static_assert( ARRAY_LENGTH( BUILTIN_FUNCTIONS ) == static_cast<u64>( BuiltinFunctionID::Total ) );

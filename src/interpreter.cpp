@@ -7,8 +7,8 @@
 
 #include "interpreter.h"
 #include "builtin_functions.h"
-#include "os_module.h"
-#include "net_module.h"
+#include "modules/os_module.h"
+#include "modules/net_module.h"
 
 static void breakable_codeblock( Interpreter *interpreter, Node *node, bool *flagBreak, bool *flagContinue, bool *flagReturn, Value *ret )
 {
@@ -295,6 +295,44 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "cosh"_k ] = Value( BuiltinFunctionID::MathCosh );
 		lwo.map[ "tanh"_k ] = Value( BuiltinFunctionID::MathTanh );
 		lwo.map[ "hypot"_k ] = Value( BuiltinFunctionID::MathHypot );
+		target = lwo;
+	};
+
+	builtInImports[ "ease"_k ] = []( Value &target )
+	{
+		Value lwo( ValueType::Struct );
+		lwo.map[ "ease"_k ] = Value( BuiltinFunctionID::Ease );
+		lwo.map[ "linear"_k ] = Value( BuiltinFunctionID::EaseLinear );
+		lwo.map[ "in_quad"_k ] = Value( BuiltinFunctionID::EaseInQuad );
+		lwo.map[ "out_quad"_k ] = Value( BuiltinFunctionID::EaseOutQuad );
+		lwo.map[ "in_out_quad"_k ] = Value( BuiltinFunctionID::EaseInOutQuad );
+		lwo.map[ "in_cubic"_k ] = Value( BuiltinFunctionID::EaseInCubic );
+		lwo.map[ "out_cubic"_k ] = Value( BuiltinFunctionID::EaseOutCubic );
+		lwo.map[ "in_out_cubic"_k ] = Value( BuiltinFunctionID::EaseInOutCubic );
+		lwo.map[ "in_quart"_k ] = Value( BuiltinFunctionID::EaseInQuart );
+		lwo.map[ "out_quart"_k ] = Value( BuiltinFunctionID::EaseOutQuart );
+		lwo.map[ "in_out_quart"_k ] = Value( BuiltinFunctionID::EaseInOutQuart );
+		lwo.map[ "in_quint"_k ] = Value( BuiltinFunctionID::EaseInQuint );
+		lwo.map[ "out_quint"_k ] = Value( BuiltinFunctionID::EaseOutQuint );
+		lwo.map[ "in_out_quint"_k ] = Value( BuiltinFunctionID::EaseInOutQuint );
+		lwo.map[ "in_sine"_k ] = Value( BuiltinFunctionID::EaseInSine );
+		lwo.map[ "out_sine"_k ] = Value( BuiltinFunctionID::EaseOutSine );
+		lwo.map[ "in_out_sine"_k ] = Value( BuiltinFunctionID::EaseInOutSine );
+		lwo.map[ "in_circ"_k ] = Value( BuiltinFunctionID::EaseInCirc );
+		lwo.map[ "out_circ"_k ] = Value( BuiltinFunctionID::EaseOutCirc );
+		lwo.map[ "in_out_circ"_k ] = Value( BuiltinFunctionID::EaseInOutCirc );
+		lwo.map[ "in_expo"_k ] = Value( BuiltinFunctionID::EaseInExpo );
+		lwo.map[ "out_expo"_k ] = Value( BuiltinFunctionID::EaseOutExpo );
+		lwo.map[ "in_out_expo"_k ] = Value( BuiltinFunctionID::EaseInOutExpo );
+		lwo.map[ "in_elastic"_k ] = Value( BuiltinFunctionID::EaseInElastic );
+		lwo.map[ "out_elastic"_k ] = Value( BuiltinFunctionID::EaseOutElastic );
+		lwo.map[ "in_out_elastic"_k ] = Value( BuiltinFunctionID::EaseInOutElastic );
+		lwo.map[ "in_back"_k ] = Value( BuiltinFunctionID::EaseInBack );
+		lwo.map[ "out_back"_k ] = Value( BuiltinFunctionID::EaseOutBack );
+		lwo.map[ "in_out_back"_k ] = Value( BuiltinFunctionID::EaseInOutBack );
+		lwo.map[ "in_bounce"_k ] = Value( BuiltinFunctionID::EaseInBounce );
+		lwo.map[ "out_bounce"_k ] = Value( BuiltinFunctionID::EaseOutBounce );
+		lwo.map[ "in_out_bounce"_k ] = Value( BuiltinFunctionID::EaseInOutBounce );
 		target = lwo;
 	};
 

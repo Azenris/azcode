@@ -1,0 +1,48 @@
+
+import ease
+
+assert ease.linear( 0 ) == 0
+assert ease.linear( 1 ) == 1
+assert ease.linear( 0.5 ) == 0.5
+
+assert ease.in_quad( 0.5 ) == 0.25
+assert ease.out_quad( 0.5 ) == 0.75
+assert ease.in_out_quad( 0.5 ) == 0.5
+assert ease.in_cubic( 0.5 ) == 0.125
+assert ease.out_cubic( 0.5 ) == 0.875
+assert ease.in_out_cubic( 0.5 ) == 0.5
+assert ease.in_quart( 0.5 ) == 0.0625
+assert ease.out_quart( 0.5 ) == 0.9375
+assert ease.in_quint( 0.5 ) == 0.03125
+assert ease.out_quint( 0.5 ) == 0.96875
+assert ease.in_circ( 0 ) == 0
+assert ease.out_circ( 1 ) == 1
+assert ease.in_expo( 0 ) == 0
+assert ease.out_expo( 1 ) == 1
+assert ease.in_elastic( 0 ) == 0
+assert ease.in_elastic( 1 ) == 1
+assert ease.out_elastic( 0 ) == 0
+assert ease.out_elastic( 1 ) == 1
+assert ease.in_back( 0 ) == 0
+assert ease.out_back( 1 ) == 1
+assert ease.in_bounce( 0 ) == 0
+assert ease.out_bounce( 1 ) == 1
+assert ease.in_out_bounce( 0 ) == 0
+assert ease.in_out_bounce( 1 ) == 1
+assert ease.in_sine( 0 ) == 0
+assert ease.out_sine( 0 ) == 0
+assert ease.out_sine( 1 ) > 0.999
+assert ease.in_out_sine( 0.5 ) > 0.4999
+assert ease.in_out_sine( 0.5 ) < 0.5001
+
+// Interpolate between start and end values.
+assert ease.in_quad( 0.5, 10, 20 ) == 12.5
+assert ease.in_quad( 5, 10, 10, 20 ) == 12.5
+
+// Generic ease dispatch using EASE enum constants.
+assert ease.ease( EASE_LINEAR, 0.5 ) == 0.5
+assert ease.ease( EASE_IN_QUAD, 0.5 ) == 0.25
+assert ease.ease( EASE_IN_QUAD, 0.5, 10, 20 ) == 12.5
+assert ease.ease( EASE_IN_QUAD, 5, 10, 10, 20 ) == 12.5
+assert ease.ease( EASE_IN_OUT_BOUNCE, 0 ) == 0
+assert ease.ease( EASE_IN_OUT_BOUNCE, 1 ) == 1

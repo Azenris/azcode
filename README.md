@@ -290,6 +290,11 @@ import args
   `cosh`, `tanh`, and `hypot`. Built-in constants also include `M_E`, `M_PI`,
   `M_TAU`, and `M_SQRT2`. Rounding helpers and `sign` return integers, while
   real-valued math functions return floating-point numbers.
+- `ease` provides ease curves through `ease.ease( id, ... )` and named functions
+  such as `ease.in_quad`, `ease.out_cubic`, or `ease.in_out_bounce`. Each accepts
+  either a single normalized value, a percentage plus start/end values, or
+  current/end frames plus start/end values. The `EASE_*` constants
+  (`EASE_LINEAR` through `EASE_IN_OUT_BOUNCE`) select the curve for `ease.ease`.
 - `args` is an array of the program arguments.
 - `reflect` exposes runtime variable information:
   - `global_count()`, `local_count()` - number of variables in global/current scope.

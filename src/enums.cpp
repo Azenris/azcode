@@ -5,7 +5,8 @@
 
 #include "enums.h"
 #include "ids.h"
-#include "net_module.h"
+#include "modules/ease_module.h"
+#include "modules/net_module.h"
 
 static std::unordered_map<std::string, EnumType> EnumsMap =
 {
@@ -129,6 +130,37 @@ static std::unordered_map<std::string, EnumType> EnumsMap =
 			.value = static_cast<i32>( DirectoryEntryType::Unknown ),
 		},
 	},
+	{ "EASE_LINEAR", { .token = TokenID::Number, .value = static_cast<i32>( EASE_LINEAR ) } },
+	{ "EASE_IN_QUAD", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_QUAD ) } },
+	{ "EASE_OUT_QUAD", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_QUAD ) } },
+	{ "EASE_IN_OUT_QUAD", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_QUAD ) } },
+	{ "EASE_IN_CUBIC", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_CUBIC ) } },
+	{ "EASE_OUT_CUBIC", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_CUBIC ) } },
+	{ "EASE_IN_OUT_CUBIC", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_CUBIC ) } },
+	{ "EASE_IN_QUART", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_QUART ) } },
+	{ "EASE_OUT_QUART", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_QUART ) } },
+	{ "EASE_IN_OUT_QUART", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_QUART ) } },
+	{ "EASE_IN_QUINT", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_QUINT ) } },
+	{ "EASE_OUT_QUINT", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_QUINT ) } },
+	{ "EASE_IN_OUT_QUINT", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_QUINT ) } },
+	{ "EASE_IN_SINE", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_SINE ) } },
+	{ "EASE_OUT_SINE", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_SINE ) } },
+	{ "EASE_IN_OUT_SINE", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_SINE ) } },
+	{ "EASE_IN_CIRC", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_CIRC ) } },
+	{ "EASE_OUT_CIRC", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_CIRC ) } },
+	{ "EASE_IN_OUT_CIRC", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_CIRC ) } },
+	{ "EASE_IN_EXPO", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_EXPO ) } },
+	{ "EASE_OUT_EXPO", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_EXPO ) } },
+	{ "EASE_IN_OUT_EXPO", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_EXPO ) } },
+	{ "EASE_IN_ELASTIC", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_ELASTIC ) } },
+	{ "EASE_OUT_ELASTIC", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_ELASTIC ) } },
+	{ "EASE_IN_OUT_ELASTIC", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_ELASTIC ) } },
+	{ "EASE_IN_BACK", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_BACK ) } },
+	{ "EASE_OUT_BACK", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_BACK ) } },
+	{ "EASE_IN_OUT_BACK", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_BACK ) } },
+	{ "EASE_IN_BOUNCE", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_BOUNCE ) } },
+	{ "EASE_OUT_BOUNCE", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_BOUNCE ) } },
+	{ "EASE_IN_OUT_BOUNCE", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_BOUNCE ) } },
 };
 
 const EnumType *get_enum( const char *name )
