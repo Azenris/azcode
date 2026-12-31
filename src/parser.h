@@ -7,6 +7,7 @@
 #include "result_code.h"
 #include "token.h"
 #include "node.h"
+#include "arena.h"
 
 struct ParserScope
 {
@@ -28,6 +29,7 @@ struct Parser
 	std::vector<Token> tokens;
 	Token *token = nullptr;
 	i32 tokenIndex = 0;
+	PagedArena<Node> nodeArena;
 	Node *root = nullptr;
 	std::vector<ParserScope> scope;
 

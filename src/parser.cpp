@@ -62,7 +62,7 @@ template <typename... T>
 	return 0;
 }
 
-static void delete_node_tree( Node *node )
+static void delete_node_tree( Parser *parser, Node *node )
 {
 	if ( !node )
 		return;
@@ -82,20 +82,20 @@ static void delete_node_tree( Node *node )
 		for ( auto child : current->children )
 			nodes.push_back( child );
 
-		delete current;
+		parser->nodeArena.destroy( current );
 	}
 }
 
-static bool fold_constants( Node *node )
+static bool fold_constants( Parser *parser, Node *node )
 {
 	if ( !node )
 		return false;
 
-	bool leftConstant = fold_constants( node->left );
-	bool rightConstant = fold_constants( node->right );
+	bool leftConstant = fold_constants( parser, node->left );
+	bool rightConstant = fold_constants( parser, node->right );
 
 	for ( auto child : node->children )
-		fold_constants( child );
+		fold_constants( parser, child );
 
 	if ( node->type == NodeID::Number )
 		return true;
@@ -108,8 +108,8 @@ static bool fold_constants( Node *node )
 
 		if ( valid )
 		{
-			delete_node_tree( node->left );
-			delete_node_tree( node->right );
+			delete_node_tree( parser, node->left );
+			delete_node_tree( parser, node->right );
 			node->type = NodeID::Number;
 			node->value = value;
 			node->left = nullptr;
@@ -134,7 +134,7 @@ static i32 parser_scope_depth( Parser *parser )
 
 static Node *new_node( Parser *parser, NodeID type, Token *token )
 {
-	Node *node = new Node;
+	Node *node = parser->nodeArena.create();
 	if ( !node )
 		parser_fatal( RESULT_CODE_RAN_OUT_OF_MEMORY, "Ran out of memory for new nodes. ( {} )", *token );
 	node->type = type;
@@ -293,7 +293,7 @@ static Node *parser_parse_func_decl_args( Parser *parser, Node *node )
 
 	if ( args->children.empty() )
 	{
-		delete args;
+		parser->nodeArena.destroy( args );
 		args = nullptr;
 	}
 
@@ -976,7 +976,7 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node, Identifier
 					Node *indexed = new_node( parser, NodeID::IndexedFunction, member->token );
 					indexed->value = static_cast<i32>( builtin );
 					indexed->left = node;
-					delete member;
+					parser->nodeArena.destroy( member );
 					node = indexed;
 				}
 			}
@@ -1426,7 +1426,7 @@ void Parser::run( std::vector<Token> tokensIn )
 		parser_fatal( RESULT_CODE_EMPTY_SCRIPT, "Script is empty." );
 
 	add_return_if_needed( this, root );
-	fold_constants( root );
+	fold_constants( this, root );
 
 	parser_store_scope_variables( scope.back() );
 }
@@ -1435,7 +1435,7 @@ void Parser::cleanup()
 {
 	scope.clear();
 
-	delete_node_tree( root );
+	nodeArena.clear();
 	root = nullptr;
 
 	tokens.clear();
