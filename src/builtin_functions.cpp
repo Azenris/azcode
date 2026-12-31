@@ -9,6 +9,7 @@
 #include "modules/net_module.h"
 #include "modules/math_module.h"
 #include "modules/hash_module.h"
+#include "modules/base64_module.h"
 #include "modules/random_module.h"
 #include "modules/ease_module.h"
 #include "modules/reflect_module.h"
@@ -161,6 +162,9 @@ const BuiltinFunction BUILTIN_FUNCTIONS[] =
 	{ .name = "crc32", .func = BuiltInNode_Struct_HASH_CRC32, .returnUse = ReturnUse::MustUse },
 	{ .name = "fnv_1a", .func = BuiltInNode_Struct_HASH_FNV1a, .returnUse = ReturnUse::MustUse },
 	{ .name = "murmur", .func = BuiltInNode_Struct_HASH_Murmur, .returnUse = ReturnUse::MustUse },
+	{ .name = "encode", .func = BuiltInNode_Struct_BASE64_Encode, .returnUse = ReturnUse::MustUse },
+	{ .name = "decode", .func = BuiltInNode_Struct_BASE64_Decode, .returnUse = ReturnUse::MustUse },
+	{ .name = "encode_bound", .func = BuiltInNode_Struct_BASE64_EncodeBound, .returnUse = ReturnUse::MustUse },
 	{ .name = "set_seed", .func = BuiltInNode_Struct_RANDOM_SetSeed, .returnUse = ReturnUse::Optional },
 	{ .name = "get_state", .func = BuiltInNode_Struct_RANDOM_GetState, .returnUse = ReturnUse::MustUse },
 	{ .name = "i32", .func = BuiltInNode_Struct_RANDOM_I32, .returnUse = ReturnUse::MustUse },

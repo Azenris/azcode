@@ -35,7 +35,7 @@ else()
 endif()
 
 enable_testing()
-foreach(example IN ITEMS arithmetic arrays files functions imports looping objects printing misc net reflect scopes limits math hash random ease sleep)
+foreach(example IN ITEMS arithmetic arrays files functions imports looping objects printing misc net reflect scopes limits math hash base64 random ease sleep)
     add_test(
         NAME "example_${example}"
         COMMAND "$<TARGET_FILE:azcode>" "${CMAKE_CURRENT_SOURCE_DIR}/example/${example}.azc"

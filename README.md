@@ -298,6 +298,11 @@ import args
   accepts a string or an array of byte values; `fnv_1a( a, b, c )` hashes three
   integer values to a 64-bit result; and `murmur( a, b )` hashes two integer
   values to a 32-bit result.
+- `base64` provides base64 encoding and decoding: `encode( data )` (or
+  `encode( data, size )`) encodes a string or array of byte values to a base64
+  string; `decode( data )` (or `decode( data, size )`) decodes a base64 string
+  back to the original bytes; and `encode_bound( size )` returns the maximum
+  encoded size for `size` input bytes.
 - `random` provides seeded random number generation: `set_seed( seed )` accepts
   either a single seed or a 9-element state array returned by `get_state()`;
   `i32( max )`, `i32_range( min, max )`, `i64( max )`, and

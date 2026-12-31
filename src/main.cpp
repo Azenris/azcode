@@ -68,6 +68,7 @@ i32 main( i32 argc, char *argv[] )
 #include "modules/net_module.cpp"
 #include "modules/math_module.cpp"
 #include "modules/hash_module.cpp"
+#include "modules/base64_module.cpp"
 #include "modules/random_module.cpp"
 #include "modules/ease_module.cpp"
 #include "modules/reflect_module.cpp"

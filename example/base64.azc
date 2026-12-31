@@ -1,0 +1,46 @@
+
+import base64
+
+// Standard base64 encoding and decoding.
+assert base64.encode( "" ) == ""
+assert base64.encode( "f" ) == "Zg=="
+assert base64.encode( "fo" ) == "Zm8="
+assert base64.encode( "foo" ) == "Zm9v"
+assert base64.encode( "foob" ) == "Zm9vYg=="
+assert base64.encode( "fooba" ) == "Zm9vYmE="
+assert base64.encode( "foobar" ) == "Zm9vYmFy"
+assert base64.encode( "hello" ) == "aGVsbG8="
+
+assert base64.decode( "" ) == ""
+assert base64.decode( "Zg==" ) == "f"
+assert base64.decode( "Zm8=" ) == "fo"
+assert base64.decode( "Zm9v" ) == "foo"
+assert base64.decode( "Zm9vYg==" ) == "foob"
+assert base64.decode( "Zm9vYmE=" ) == "fooba"
+assert base64.decode( "Zm9vYmFy" ) == "foobar"
+assert base64.decode( "aGVsbG8=" ) == "hello"
+
+assert base64.decode( base64.encode( "hello world" ) ) == "hello world"
+
+// Byte arrays are accepted as source data.
+assert base64.encode( [ 102, 111, 111 ] ) == "Zm9v"
+assert base64.encode( [ 104, 101, 108, 108, 111 ] ) == "aGVsbG8="
+assert base64.decode( [ 90, 103, 61, 61 ] ) == "f"
+
+// Optional source lengths limit how many bytes are used.
+assert base64.encode( "hello", 3 ) == "aGVs"
+assert base64.encode( "hello", 0 ) == ""
+assert base64.encode( "hello", 100 ) == "aGVsbG8="
+assert base64.decode( "aGVsbG8=", 4 ) == "hel"
+assert base64.decode( "aGVsbG8=", 0 ) == ""
+assert base64.decode( "aGVsbG8=", 100 ) == "hello"
+
+// Encoded size bound (4 * ceil(size / 3)).
+assert base64.encode_bound( 0 ) == 0
+assert base64.encode_bound( 1 ) == 4
+assert base64.encode_bound( 2 ) == 4
+assert base64.encode_bound( 3 ) == 4
+assert base64.encode_bound( 4 ) == 8
+assert base64.encode_bound( 5 ) == 8
+assert base64.encode_bound( 6 ) == 8
+assert base64.encode_bound( 7 ) == 12

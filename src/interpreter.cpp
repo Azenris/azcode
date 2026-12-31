@@ -312,6 +312,15 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		target = lwo;
 	};
 
+	builtInImports[ "base64"_k ] = []( Value &target )
+	{
+		Value lwo( ValueType::Struct );
+		lwo.map[ "encode"_k ] = Value( BuiltinFunctionID::Base64Encode );
+		lwo.map[ "decode"_k ] = Value( BuiltinFunctionID::Base64Decode );
+		lwo.map[ "encode_bound"_k ] = Value( BuiltinFunctionID::Base64EncodeBound );
+		target = lwo;
+	};
+
 	builtInImports[ "random"_k ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );
