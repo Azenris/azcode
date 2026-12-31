@@ -83,6 +83,11 @@ constexpr KeywordType Keywords[] =
 		.name = "Exit",
 		.identifier = "exit",
 	},
+	{
+		.id = KeywordID::Sleep,
+		.name = "Sleep",
+		.identifier = "sleep",
+	},
 };
 
 struct TokenType

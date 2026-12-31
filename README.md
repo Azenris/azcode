@@ -219,6 +219,13 @@ result = add( 2, 3 )
 - Loop bodies support `break` and `continue`.
 - `return` exits the current function; `exit code` terminates the program with
   the given exit code.
+- `sleep duration` pauses execution. A bare number is in seconds, and units
+  `ms`, `s`, `m`, `h`, and `d` are supported. Components can be combined:
+  ```azc
+  sleep 0.2
+  sleep 600 ms
+  sleep 2m 30s
+  ```
 
 ### Output and assertions
 

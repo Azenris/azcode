@@ -424,6 +424,62 @@ static i32 parser_parse_print_stream( Parser *parser )
 	parser_fatal( RESULT_CODE_UNEXPECTED_TOKEN, "Unexpected print stream \"{}\". Expected \"out\" or \"err\".", token->value.valueString );
 }
 
+static Node *parser_parse_sleep( Parser *parser, Token *token )
+{
+	Node *node = new_node( parser, NodeID::Sleep, token );
+	Value total = 0.0;
+	bool hasDuration = false;
+
+	while ( parser->token->id != TokenID::NewLine && parser->token->id != TokenID::EndOfFile && parser->token->id != TokenID::BraceClose )
+	{
+		Node *duration = parser_parse( parser );
+
+		f64 multiplier = 1.0;
+
+		if ( parser->token->id == TokenID::Identifier )
+		{
+			Token *unitToken = parser_consume( parser, TokenID::Identifier );
+			const std::string &unit = unitToken->value.valueString;
+
+			if ( unit == "ms" )
+				multiplier = 0.001;
+			else if ( unit == "s" )
+				multiplier = 1.0;
+			else if ( unit == "m" )
+				multiplier = 60.0;
+			else if ( unit == "h" )
+				multiplier = 3600.0;
+			else if ( unit == "d" )
+				multiplier = 86400.0;
+			else
+				parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected sleep unit \"{}\". Expected ms, s, m, h, or d.", unit );
+		}
+
+		bool valid = true;
+		Value amount = run_calculation( duration, &valid );
+		if ( valid )
+		{
+			delete_node_tree( parser, duration );
+			total = total + amount * Value( multiplier );
+		}
+		else
+		{
+			Node *component = new_node( parser, NodeID::Operation, duration->token );
+			component->left = duration;
+			component->value = Value( multiplier );
+			node->children.push_back( component );
+		}
+
+		hasDuration = true;
+	}
+
+	if ( !hasDuration )
+		parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Sleep expects a duration." );
+
+	node->value = total;
+	return node;
+}
+
 static Node *parser_parse_codeblock( Parser *parser, Node *node, bool functionBLock = false, bool bindLidx = false )
 {
 	parser->scope.emplace_back( node, functionBLock );
@@ -690,6 +746,9 @@ static Node *parser_parse_keyword( Parser *parser )
 				parser_consume( parser, TokenID::ParenClose );
 			return node;
 		}
+
+	case KeywordID::Sleep:
+		return parser_parse_sleep( parser, token );
 
 	default:
 		break;

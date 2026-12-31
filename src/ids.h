@@ -68,6 +68,7 @@ enum class KeywordID
 	Break,
 	Continue,
 	Exit,
+	Sleep,
 };
 
 enum class NodeID
@@ -104,6 +105,7 @@ enum class NodeID
 	Continue,
 	Break,
 	Exit,
+	Sleep,
 };
 
 enum class BuiltinFunctionID

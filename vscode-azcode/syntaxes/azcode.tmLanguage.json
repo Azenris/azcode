@@ -121,7 +121,7 @@
         },
         {
           "name": "keyword.control.flow.azcode",
-          "match": "\\b(?:if|else|for|while|break|continue|return|exit)\\b"
+          "match": "\\b(?:if|else|for|while|break|continue|return|exit|sleep)\\b"
         },
         {
           "name": "support.function.builtin.azcode",

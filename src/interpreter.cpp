@@ -1,6 +1,9 @@
 
+#include <chrono>
+#include <cmath>
 #include <iostream>
 #include <print>
+#include <thread>
 
 #include "interpreter.h"
 #include "builtin_functions.h"
@@ -965,6 +968,20 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::Exit:
 		exit( static_cast<i32>( run( node->left ).get_as_i64( this, node->left ) ) );
+
+	case NodeID::Sleep:
+		{
+			f64 seconds = node->value.get_as_f64( this, node );
+
+			for ( auto child : node->children )
+				seconds += run( child->left ).get_as_f64( this, child->left ) * child->value.valueF64;
+
+			if ( !std::isfinite( seconds ) || seconds < 0.0 )
+				fatal( RESULT_CODE_UNEXPECTED_VALUE, node, "Sleep duration must be a finite non-negative number." );
+
+			std::this_thread::sleep_for( std::chrono::duration<f64>( seconds ) );
+		}
+		break;
 
 	default:
 		break;

@@ -143,6 +143,10 @@ constexpr NodeType NodeTypes[] =
 		.id = NodeID::Exit,
 		.name = "Exit",
 	},
+	{
+		.id = NodeID::Sleep,
+		.name = "Sleep",
+	},
 };
 
 struct Node
