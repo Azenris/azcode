@@ -1,5 +1,6 @@
 
 #include <cmath>
+#include <limits>
 
 #include "math_module.h"
 #include "interpreter.h"
@@ -10,6 +11,12 @@ using UnaryValueMethod = Value ( Value::* )( Interpreter *, Node * );
 static f64 math_arg_f64( Interpreter *interpreter, Node *arg )
 {
 	return interpreter->run( arg ).get_as_f64( interpreter, arg );
+}
+
+static Value math_arg_value( Interpreter *interpreter, Node *arg )
+{
+	Value value = interpreter->run( arg );
+	return value.deref();
 }
 
 static Value math_unary( Interpreter *interpreter, Value &self, Node *args, UnaryValueMethod method, const char *name )
@@ -162,4 +169,81 @@ Value BuiltInNode_Struct_MATH_Tanh( Interpreter *interpreter, Value &self, Node 
 Value BuiltInNode_Struct_MATH_Hypot( Interpreter *interpreter, Value &self, Node *args )
 {
 	return math_binary( interpreter, self, args, static_cast<BinaryMathFunction>( std::hypot ), "hypot" );
+}
+
+Value BuiltInNode_Struct_MATH_Min( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "min", args, 2 );
+	Arg arg = &args->children[ 0 ];
+	Node *leftNode = arg.next();
+	Node *rightNode = arg;
+	Value left = math_arg_value( interpreter, leftNode );
+	Value right = math_arg_value( interpreter, rightNode );
+	return right < left ? right : left;
+}
+
+Value BuiltInNode_Struct_MATH_Max( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "max", args, 2 );
+	Arg arg = &args->children[ 0 ];
+	Node *leftNode = arg.next();
+	Node *rightNode = arg;
+	Value left = math_arg_value( interpreter, leftNode );
+	Value right = math_arg_value( interpreter, rightNode );
+	return right > left ? right : left;
+}
+
+Value BuiltInNode_Struct_MATH_Clamp( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "clamp", args, 3 );
+	Arg arg = &args->children[ 0 ];
+	Node *valueNode = arg.next();
+	Node *boundANode = arg.next();
+	Node *boundBNode = arg;
+	Value value = math_arg_value( interpreter, valueNode );
+	Value boundA = math_arg_value( interpreter, boundANode );
+	Value boundB = math_arg_value( interpreter, boundBNode );
+	Value &low = boundA < boundB ? boundA : boundB;
+	Value &high = boundA < boundB ? boundB : boundA;
+	if ( value < low )
+		return low;
+	if ( value > high )
+		return high;
+	return value;
+}
+
+Value BuiltInNode_Struct_MATH_NextPowerOf2( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "next_power_of_2", args, 1 );
+	Arg arg = &args->children[ 0 ];
+	Node *argNode = arg;
+	i64 value = interpreter->run( argNode ).get_as_i64( interpreter, argNode );
+	if ( value <= 1 )
+		return static_cast<i64>( 1 );
+
+	u64 target = static_cast<u64>( value );
+	u64 power = 1;
+	while ( power < target )
+		power <<= 1;
+
+	if ( power > static_cast<u64>( ( std::numeric_limits<i64>::max )() ) )
+		return static_cast<f64>( power );
+	return static_cast<i64>( power );
+}
+
+Value BuiltInNode_Struct_MATH_IsPowerOf2( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "is_power_of_2", args, 1 );
+	Arg arg = &args->children[ 0 ];
+	Node *argNode = arg;
+	i64 value = interpreter->run( argNode ).get_as_i64( interpreter, argNode );
+	if ( value <= 0 )
+		return static_cast<i32>( 0 );
+	u64 unsignedValue = static_cast<u64>( value );
+	return static_cast<i32>( ( unsignedValue & ( unsignedValue - 1 ) ) == 0 );
 }

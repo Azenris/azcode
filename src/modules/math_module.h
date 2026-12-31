@@ -32,3 +32,8 @@ Value BuiltInNode_Struct_MATH_Sinh( Interpreter *interpreter, Value &self, Node 
 Value BuiltInNode_Struct_MATH_Cosh( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_MATH_Tanh( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_MATH_Hypot( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_MATH_Min( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_MATH_Max( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_MATH_Clamp( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_MATH_NextPowerOf2( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_MATH_IsPowerOf2( Interpreter *interpreter, Value &self, Node *args );

@@ -295,6 +295,11 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "cosh"_k ] = Value( BuiltinFunctionID::MathCosh );
 		lwo.map[ "tanh"_k ] = Value( BuiltinFunctionID::MathTanh );
 		lwo.map[ "hypot"_k ] = Value( BuiltinFunctionID::MathHypot );
+		lwo.map[ "min"_k ] = Value( BuiltinFunctionID::MathMin );
+		lwo.map[ "max"_k ] = Value( BuiltinFunctionID::MathMax );
+		lwo.map[ "clamp"_k ] = Value( BuiltinFunctionID::MathClamp );
+		lwo.map[ "next_power_of_2"_k ] = Value( BuiltinFunctionID::MathNextPowerOf2 );
+		lwo.map[ "is_power_of_2"_k ] = Value( BuiltinFunctionID::MathIsPowerOf2 );
 		target = lwo;
 	};
 

@@ -1,5 +1,6 @@
 
 import math
+import reflect
 
 // Built-in mathematical constants.
 assert math.abs( M_E - 2.718281828459045 ) < 1e-12
@@ -26,6 +27,46 @@ assert math.sign( 0 - 5 ) == 0 - 1
 assert math.sign( 1.5 ) == 1
 assert math.abs( 0 - 5 ) == 5
 assert math.abs( 0 - 2.5 ) == 2.5
+
+// Minimum, maximum, and clamping helpers.
+assert math.min( 3, 7 ) == 3
+assert math.min( 0 - 2, 5 ) == 0 - 2
+assert math.min( 1.5, 2 ) == 1.5
+assert math.max( 3, 7 ) == 7
+assert math.max( 0 - 2, 0 - 5 ) == 0 - 2
+assert math.max( 1.5, 2 ) == 2
+assert math.clamp( 5, 0, 10 ) == 5
+assert math.clamp( 0 - 5, 0, 10 ) == 0
+assert math.clamp( 15, 0, 10 ) == 10
+assert math.clamp( 15, 10, 0 ) == 10
+
+// min, max, and clamp preserve the selected operand's numeric type.
+minInt = math.min( 3, 7 )
+minFloat = math.min( 1.5, 2 )
+maxInt = math.max( 3, 7 )
+clampInt = math.clamp( 15, 0, 10 )
+clampFloat = math.clamp( 15, 0, 10.5 )
+assert reflect.variable_type( "minInt" ) == "ValueType::NumberI64"
+assert reflect.variable_type( "minFloat" ) == "ValueType::NumberF64"
+assert reflect.variable_type( "maxInt" ) == "ValueType::NumberI64"
+assert reflect.variable_type( "clampInt" ) == "ValueType::NumberI64"
+assert reflect.variable_type( "clampFloat" ) == "ValueType::NumberF64"
+
+// Power-of-two helpers.
+assert math.next_power_of_2( 0 ) == 1
+assert math.next_power_of_2( 1 ) == 1
+assert math.next_power_of_2( 2 ) == 2
+assert math.next_power_of_2( 3 ) == 4
+assert math.next_power_of_2( 5 ) == 8
+assert math.next_power_of_2( 16 ) == 16
+assert math.next_power_of_2( 17 ) == 32
+assert math.is_power_of_2( 0 ) == false
+assert math.is_power_of_2( 1 )
+assert math.is_power_of_2( 2 )
+assert math.is_power_of_2( 64 )
+assert math.is_power_of_2( 3 ) == false
+assert math.is_power_of_2( 12 ) == false
+assert math.is_power_of_2( 0 - 8 ) == false
 
 // Powers, roots, exponentials, and logarithms.
 assert math.pow( 2, 10 ) == 1024

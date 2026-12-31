@@ -288,9 +288,12 @@ import args
 - `math` provides mathematical functions: `abs`, `ceil`, `floor`, `round`,
   `trunc`, `frac`, `sign`, `sqrt`, `cbrt`, `exp`, `exp2`, `log`, `log10`,
   `log2`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`,
-  `cosh`, `tanh`, and `hypot`. Built-in constants also include `M_E`, `M_PI`,
-  `M_TAU`, and `M_SQRT2`. Rounding helpers and `sign` return integers, while
-  real-valued math functions return floating-point numbers.
+  `cosh`, `tanh`, `hypot`, `min`, `max`, `clamp`, `next_power_of_2`, and
+  `is_power_of_2`. Built-in constants also include `M_E`, `M_PI`, `M_TAU`, and
+  `M_SQRT2`. Rounding helpers and `sign` return integers, `next_power_of_2`
+  returns an integer, `is_power_of_2` returns a boolean, `min`, `max`, and
+  `clamp` preserve the selected operand's numeric type, and real-valued math
+  functions return floating-point numbers.
 - `ease` provides ease curves through `ease.ease( id, ... )` and named functions
   such as `ease.in_quad`, `ease.out_cubic`, or `ease.in_out_bounce`. Each accepts
   either a single normalized value, a percentage plus start/end values, or
