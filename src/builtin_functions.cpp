@@ -9,6 +9,15 @@
 #include "net.h"
 #include "reflect.h"
 
+static Value BuiltInNode_Count( Interpreter *interpreter, Value &self, Node *args )
+{
+	interpreter->expect_arg( "count", args, 0 );
+	Value &value = self.deref();
+	if ( value.type == ValueType::Struct )
+		return static_cast<i64>( value.map.size() );
+	return static_cast<i64>( value.arr.size() );
+}
+
 static Value BuiltInNode_Array_Push( Interpreter *interpreter, Value &self, Node *args )
 {
 	Value &l = self.deref();
@@ -24,15 +33,6 @@ static Value BuiltInNode_Array_Pop( Interpreter *interpreter, Value &self, Node 
 	Value ret = l.arr.back();
 	l.arr.pop_back();
 	return ret;
-}
-
-static Value BuiltInNode_Count( Interpreter *interpreter, Value &self, Node *args )
-{
-	interpreter->expect_arg( "count", args, 0 );
-	Value &value = self.deref();
-	if ( value.type == ValueType::Struct )
-		return static_cast<i64>( value.map.size() );
-	return static_cast<i64>( value.arr.size() );
 }
 
 static Value BuiltInNode_Array_Sort( Interpreter *interpreter, Value &self, Node *args )
@@ -60,16 +60,31 @@ static Value BuiltInNode_Array_Tally( Interpreter *interpreter, Value &self, Nod
 	interpreter->expect_arg( "tally", args, 0 );
 	Value &l = self.deref();
 	i64 total = 0;
+	f64 floatTotal = 0.0;
+	bool hasFloat = false;
 
 	for ( Value &element : l.arr )
 	{
 		const Value &value = element.deref();
 		if ( value.type == ValueType::NumberI32 )
+		{
 			total += value.valueI32;
+			floatTotal += value.valueI32;
+		}
 		else if ( value.type == ValueType::NumberI64 )
+		{
 			total += value.valueI64;
+			floatTotal += static_cast<f64>( value.valueI64 );
+		}
+		else if ( value.type == ValueType::NumberF64 )
+		{
+			hasFloat = true;
+			floatTotal += value.valueF64;
+		}
 	}
 
+	if ( hasFloat )
+		return floatTotal;
 	return total;
 }
 

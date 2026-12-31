@@ -100,6 +100,10 @@
           "match": "\\b0[0-7]+\\b"
         },
         {
+          "name": "constant.numeric.float.azcode",
+          "match": "(?:\\b[0-9]+\\.[0-9]+(?:[eE][+-]?[0-9]+)?|\\.[0-9]+(?:[eE][+-]?[0-9]+)?|\\b[0-9]+[eE][+-]?[0-9]+)"
+        },
+        {
           "name": "constant.numeric.decimal.azcode",
           "match": "\\b(?:0|[1-9][0-9]*)\\b"
         }

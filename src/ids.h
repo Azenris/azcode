@@ -108,7 +108,7 @@ enum class NodeID
 
 enum class BuiltinFunctionID
 {
-	ArrCount,
+	Count,
 	ArrPush,
 	ArrPop,
 	ArrSort,
@@ -154,6 +154,7 @@ enum class ValueType
 	Undefined,
 	NumberI32,
 	NumberI64,
+	NumberF64,
 	StringLiteral,
 	Struct,
 	Arr,

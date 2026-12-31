@@ -1,4 +1,7 @@
 
+#include <cerrno>
+#include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <format>
 
@@ -93,6 +96,74 @@ constexpr bool IdentiferCharLUT[ 123 ] =
 	return IdentiferCharLUT[ c ];
 }
 
+[[nodiscard]] static bool parse_number( const char *txt, Value *valueOut, char **endOut )
+{
+	bool prefixed = txt[ 0 ] == '0' && ( txt[ 1 ] == 'x' || txt[ 1 ] == 'X' || txt[ 1 ] == 'b' || txt[ 1 ] == 'B' );
+
+	if ( !prefixed )
+	{
+		const char *cursor = txt;
+		while ( is_digit( *cursor ) )
+			++cursor;
+
+		bool isFloat = false;
+		if ( *cursor == '.' && is_digit( *( cursor + 1 ) ) )
+		{
+			isFloat = true;
+			++cursor;
+			while ( is_digit( *cursor ) )
+				++cursor;
+		}
+
+		if ( *cursor == 'e' || *cursor == 'E' )
+		{
+			const char *exponent = cursor + 1;
+			if ( *exponent == '+' || *exponent == '-' )
+				++exponent;
+			if ( is_digit( *exponent ) )
+			{
+				isFloat = true;
+				cursor = exponent;
+				while ( is_digit( *cursor ) )
+					++cursor;
+			}
+		}
+
+		if ( isFloat )
+		{
+			char *end = nullptr;
+			errno = 0;
+			f64 number = std::strtod( txt, &end );
+			if ( end != cursor || errno == ERANGE || !std::isfinite( number ) )
+				return false;
+			*valueOut = Value( number );
+			*endOut = end;
+			return true;
+		}
+	}
+
+	i64 number;
+	char *end = nullptr;
+	if ( parse_integer_literal( &number, txt, &end ) == ToIntResult::Success )
+	{
+		*valueOut = Value( number );
+		*endOut = end;
+		return true;
+	}
+
+	if ( prefixed )
+		return false;
+
+	errno = 0;
+	f64 numberFloat = std::strtod( txt, &end );
+	if ( end == txt || errno == ERANGE || !std::isfinite( numberFloat ) )
+		return false;
+
+	*valueOut = Value( numberFloat );
+	*endOut = end;
+	return true;
+}
+
 static Token next_token( Lexer *lexer, Token *lastToken )
 {
 	skip_whitespace( lexer );
@@ -127,16 +198,16 @@ static Token next_token( Lexer *lexer, Token *lastToken )
 
 		if ( is_digit( c ) )
 		{
-			i64 number;
+			Value number;
 			char *end;
 
-			if ( parse_integer_literal( &number, lexer->txt, &end ) == ToIntResult::Success )
+			if ( parse_number( lexer->txt, &number, &end ) )
 			{
 				lexer->txt = end;
 				return { .id = TokenID::Number, .value = number, .line = lexer->line, .file = lexer->file };
 			}
 
-			lexer_fatal( RESULT_CODE_CANNOT_CONVERT_TO_INT, "Could not convert value to i64 ( {} ).", lexer->txt );
+			lexer_fatal( RESULT_CODE_CANNOT_CONVERT_TO_INT, "Could not convert value to number ( {} ).", lexer->txt );
 		}
 
 		switch ( c )
@@ -297,6 +368,17 @@ static Token next_token( Lexer *lexer, Token *lastToken )
 			{
 				lexer->txt += 2;
 				return { .id = TokenID::DoublePeriod, .line = lexer->line, .file = lexer->file };
+			}
+			if ( is_digit( *( lexer->txt + 1 ) ) )
+			{
+				Value number;
+				char *end;
+				if ( parse_number( lexer->txt, &number, &end ) )
+				{
+					lexer->txt = end;
+					return { .id = TokenID::Number, .value = number, .line = lexer->line, .file = lexer->file };
+				}
+				lexer_fatal( RESULT_CODE_CANNOT_CONVERT_TO_INT, "Could not convert value to number ( {} ).", lexer->txt );
 			}
 			lexer->txt += 1;
 			return { .id = TokenID::Period, .line = lexer->line, .file = lexer->file };

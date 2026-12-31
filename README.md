@@ -8,8 +8,9 @@
 interpreter written in C++23.
 
 The project is a single executable that reads a `.azc` source file, lexes and
-parses it into an AST, and executes it. It supports numbers, strings, arrays,
-structs/objects, functions, nested scopes, loops, assertions, file I/O, and
+parses it into an AST, and executes it. It supports integer and floating-point
+numbers, strings, arrays, structs/objects, functions, nested scopes, loops,
+assertions, file I/O, and
 basic networking through built-in modules. A collection of runnable examples
 lives in [`example/`](example/).
 

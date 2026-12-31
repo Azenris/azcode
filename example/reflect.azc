@@ -116,3 +116,7 @@ deleteMe = 456
 assert reflect.global_count() == countBeforeDelete
 assert reflect.variable_type( "deleteMe" ) == "ValueType::NumberI64"
 assert deleteMe == 456
+
+// floating-point values report their own type
+floatVar = 1.5
+assert reflect.variable_type( "floatVar" ) == "ValueType::NumberF64"

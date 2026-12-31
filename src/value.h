@@ -45,6 +45,7 @@ struct Value
 		KeywordID keywordID;
 		i32 valueI32;
 		i64 valueI64;
+		f64 valueF64;
 		Node *valueNode;
 		Value *valueRef;
 		i32 valueInbuiltFunc;
@@ -82,6 +83,13 @@ struct Value
 		: type( ValueType::NumberI64 )
 		, scope( SCOPE_NONE )
 		, valueI64( val )
+	{
+	}
+
+	Value( f64 val )
+		: type( ValueType::NumberF64 )
+		, scope( SCOPE_NONE )
+		, valueF64( val )
 	{
 	}
 
@@ -227,6 +235,7 @@ struct std::formatter<ValueType>
 		case ValueType::Undefined: name = "Undefined"; break;
 		case ValueType::NumberI32: name = "NumberI32"; break;
 		case ValueType::NumberI64: name = "NumberI64"; break;
+		case ValueType::NumberF64: name = "NumberF64"; break;
 		case ValueType::StringLiteral: name = "StringLiteral"; break;
 		case ValueType::Struct: name = "Struct"; break;
 		case ValueType::Arr: name = "Array"; break;
@@ -259,6 +268,7 @@ struct std::formatter<Value> : std::formatter<string_view>
 		case ValueType::Undefined:			return std::format_to( ctx.out(), "Undefined" );
 		case ValueType::NumberI32:			return std::format_to( ctx.out(), "{}", value.valueI32 );
 		case ValueType::NumberI64:			return std::format_to( ctx.out(), "{}", value.valueI64 );
+		case ValueType::NumberF64:			return std::format_to( ctx.out(), "{}", value.valueF64 );
 		case ValueType::StringLiteral:		return std::format_to( ctx.out(), "{}", value.valueString );
 
 		case ValueType::Struct:

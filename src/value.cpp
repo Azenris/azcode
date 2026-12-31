@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cerrno>
 #include <climits>
+#include <cmath>
 #include <cstdlib>
 
 #include "value.h"
@@ -55,6 +56,118 @@ template <typename... T>
 	return value;
 }
 
+[[nodiscard]] static f64 stod_f64( const std::string &str )
+{
+	char *end = nullptr;
+	errno = 0;
+	f64 value = std::strtod( str.c_str(), &end );
+	if ( end == str.c_str() || *end != '\0' || errno == ERANGE )
+		value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, "Could not convert value to f64 ( {} ).", str );
+	return value;
+}
+
+[[nodiscard]] static i64 value_as_i64( const Value &value )
+{
+	return value.type == ValueType::NumberI64 ? value.valueI64 : static_cast<i64>( value.valueI32 );
+}
+
+[[nodiscard]] static f64 value_as_f64( const Value &value )
+{
+	switch ( value.type )
+	{
+	case ValueType::NumberI32: return static_cast<f64>( value.valueI32 );
+	case ValueType::NumberI64: return static_cast<f64>( value.valueI64 );
+	case ValueType::NumberF64: return value.valueF64;
+	default: break;
+	}
+
+	value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, "Could not convert value to f64." );
+}
+
+template <typename T>
+[[nodiscard]] static std::string arithmetic_result_to_string( T value )
+{
+	return std::format( "{}", value );
+}
+
+template <typename Op>
+[[nodiscard]] static Value apply_arithmetic( const Value &l, const Value &r, Op op, const char *symbol )
+{
+	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
+	{
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):
+		return arithmetic_result_to_string( op( stoll_i64( l.valueString ), stoll_i64( r.valueString ) ) );
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):
+		return arithmetic_result_to_string( op( static_cast<i32>( stoll_i64( l.valueString ) ), r.valueI32 ) );
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):
+		return arithmetic_result_to_string( op( stoll_i64( l.valueString ), r.valueI64 ) );
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberF64 ):
+		return arithmetic_result_to_string( op( stod_f64( l.valueString ), r.valueF64 ) );
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):
+		return op( l.valueI32, static_cast<i32>( stoll_i64( r.valueString ) ) );
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):
+		return op( l.valueI64, stoll_i64( r.valueString ) );
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::StringLiteral ):
+		return op( l.valueF64, stod_f64( r.valueString ) );
+
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::NumberF64 ):
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::NumberI32 ):
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::NumberI64 ):
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberF64 ):
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberF64 ):
+		return op( value_as_f64( l ), value_as_f64( r ) );
+
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):
+		return op( value_as_i64( l ), value_as_i64( r ) );
+
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):
+		return op( l.valueI32, r.valueI32 );
+	}
+
+	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '{}' types( {}, {} )", symbol, l.type, r.type );
+}
+
+template <typename Op>
+[[nodiscard]] static bool apply_relational( const Value &l, const Value &r, Op op, const char *symbol )
+{
+	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
+	{
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):
+		return op( stoll_i64( l.valueString ), stoll_i64( r.valueString ) );
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):
+		return op( static_cast<i32>( stoll_i64( l.valueString ) ), r.valueI32 );
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):
+		return op( stoll_i64( l.valueString ), r.valueI64 );
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberF64 ):
+		return op( stod_f64( l.valueString ), r.valueF64 );
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):
+		return op( l.valueI32, static_cast<i32>( stoll_i64( r.valueString ) ) );
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):
+		return op( l.valueI64, stoll_i64( r.valueString ) );
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::StringLiteral ):
+		return op( l.valueF64, stod_f64( r.valueString ) );
+
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::NumberF64 ):
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::NumberI32 ):
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::NumberI64 ):
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberF64 ):
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberF64 ):
+		return op( value_as_f64( l ), value_as_f64( r ) );
+
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):
+		return op( value_as_i64( l ), value_as_i64( r ) );
+
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):
+		return op( l.valueI32, r.valueI32 );
+	}
+
+	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '{}' types( {}, {} )", symbol, l.type, r.type );
+}
+
 Value::Value( ValueType type )
 	: type( type )
 	, scope( SCOPE_NONE )
@@ -63,13 +176,13 @@ Value::Value( ValueType type )
 	{
 	case ValueType::Struct:
 		map[ "parent" ] = nullptr;
-		map[ "count" ] = Value( BuiltinFunctionID::ArrCount );
+		map[ "count" ] = Value( BuiltinFunctionID::Count );
 		break;
 
 	case ValueType::Arr:
+		map[ "count" ] = Value( BuiltinFunctionID::Count );
 		map[ "push" ] = Value( BuiltinFunctionID::ArrPush );
 		map[ "pop" ] = Value( BuiltinFunctionID::ArrPop );
-		map[ "count" ] = Value( BuiltinFunctionID::ArrCount );
 		map[ "sort" ] = Value( BuiltinFunctionID::ArrSort );
 		map[ "tally" ] = Value( BuiltinFunctionID::ArrTally );
 		break;
@@ -92,6 +205,7 @@ Value & Value::operator = ( const Value &rhs )
 	case ValueType::KeywordID: l.keywordID = r.keywordID; break;
 	case ValueType::NumberI32: l.valueI32 = r.valueI32; break;
 	case ValueType::NumberI64: l.valueI64 = r.valueI64; break;
+	case ValueType::NumberF64: l.valueF64 = r.valueF64; break;
 	case ValueType::Node: l.valueNode = r.valueNode; break;
 	case ValueType::InbuiltFunc: l.valueInbuiltFunc = r.valueInbuiltFunc; break;
 	case ValueType::Reference: l.valueRef = r.valueRef; break;
@@ -147,6 +261,7 @@ bool Value::get_as_bool( Interpreter *interpreter, Node *node )
 	case ValueType::Undefined: return false;
 	case ValueType::NumberI32: return valueI32 != 0;
 	case ValueType::NumberI64: return valueI64 != 0;
+	case ValueType::NumberF64: return valueF64 != 0.0;
 	case ValueType::StringLiteral: return !valueString.empty();
 	case ValueType::Struct: return !map.empty();
 	case ValueType::Arr: return !arr.empty();
@@ -170,6 +285,7 @@ i32 Value::get_as_i32( Interpreter *interpreter, Node *node )
 	case ValueType::Undefined: return 0;
 	case ValueType::NumberI32: return valueI32;
 	case ValueType::NumberI64: return static_cast<i32>( valueI64 );
+	case ValueType::NumberF64: return static_cast<i32>( valueF64 );
 
 	case ValueType::StringLiteral:
 		{
@@ -201,6 +317,7 @@ i64 Value::get_as_i64( Interpreter *interpreter, Node *node )
 	case ValueType::Undefined: return 0;
 	case ValueType::NumberI32: return valueI32;
 	case ValueType::NumberI64: return valueI64;
+	case ValueType::NumberF64: return static_cast<i64>( valueF64 );
 
 	case ValueType::StringLiteral:
 		{
@@ -230,8 +347,9 @@ std::string Value::get_as_string( Interpreter *interpreter, Node *node )
 	switch ( type )
 	{
 	case ValueType::Undefined: return "Undefined";
-	case ValueType::NumberI32: return std::to_string( valueI32 );
-	case ValueType::NumberI64: return std::to_string( valueI64 );
+	case ValueType::NumberI32: return std::format( "{}", valueI32 );
+	case ValueType::NumberI64: return std::format( "{}", valueI64 );
+	case ValueType::NumberF64: return std::format( "{}", valueF64 );
 	case ValueType::StringLiteral: return valueString;
 	case ValueType::Reference: return valueRef->get_as_string( interpreter, node );
 	case ValueType::File: return valueString;
@@ -248,6 +366,7 @@ i64 Value::count() const
 	case ValueType::Undefined: return 0;
 	case ValueType::NumberI32: return 0;
 	case ValueType::NumberI64: return 0;
+	case ValueType::NumberF64: return 0;
 	case ValueType::StringLiteral: return valueString.size();
 	case ValueType::Struct: return map.size();
 	case ValueType::Arr: return arr.size();
@@ -309,15 +428,30 @@ bool operator == ( const Value &lhs, const Value &rhs )
 
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 == r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 == r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 == r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 == r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return false;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return false;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return false;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return false;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return l.valueString == r.valueString;
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):
+		return l.valueString == r.valueString;
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberF64 ):
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::StringLiteral ):
+		return false;
+
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::NumberF64 ):
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::NumberI32 ):
+	case TYPE_PAIR( ValueType::NumberF64, ValueType::NumberI64 ):
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberF64 ):
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberF64 ):
+		return value_as_f64( l ) == value_as_f64( r );
+
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):
+	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):
+		return value_as_i64( l ) == value_as_i64( r );
+
+	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):
+		return l.valueI32 == r.valueI32;
 	}
 
 	value_fatal( RESULT_CODE_VALUE_UNDEFINED_COMPARITOR, "Unhandled value '==' types( {}, {} )", l.type, r.type );
@@ -330,261 +464,65 @@ bool operator != ( const Value &lhs, const Value &rhs )
 
 bool operator < ( const Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 < r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 < r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 < r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 < r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return l.valueI32 < static_cast<i32>( stoll_i64( r.valueString ) );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return static_cast<i32>( stoll_i64( l.valueString ) ) < r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return l.valueI64 < stoll_i64( r.valueString );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return stoll_i64( l.valueString ) < r.valueI64;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return stoll_i64( l.valueString ) < stoll_i64( r.valueString );
-	}
-
-	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '<' types( {}, {} )", l.type, r.type );
+	return apply_relational( lhs.deref(), rhs.deref(), []( auto a, auto b ) { return a < b; }, "<" );
 }
 
 bool operator > ( const Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 > r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 > r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 > r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 > r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return l.valueI32 > static_cast<i32>( stoll_i64( r.valueString ) );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return static_cast<i32>( stoll_i64( l.valueString ) ) > r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return l.valueI64 > stoll_i64( r.valueString );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return stoll_i64( l.valueString ) > r.valueI64;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return stoll_i64( l.valueString ) > stoll_i64( r.valueString );
-	}
-
-	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '>' types( {}, {} )", l.type, r.type );
+	return apply_relational( lhs.deref(), rhs.deref(), []( auto a, auto b ) { return a > b; }, ">" );
 }
 
 bool operator <= ( const Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 <= r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 <= r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 <= r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 <= r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return l.valueI32 <= static_cast<i32>( stoll_i64( r.valueString ) );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return static_cast<i32>( stoll_i64( l.valueString ) ) <= r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return l.valueI64 <= stoll_i64( r.valueString );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return stoll_i64( l.valueString ) <= r.valueI64;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return stoll_i64( l.valueString ) <= stoll_i64( r.valueString );
-	}
-
-	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '<=' types( {}, {} )", l.type, r.type );
+	return apply_relational( lhs.deref(), rhs.deref(), []( auto a, auto b ) { return a <= b; }, "<=" );
 }
 
 bool operator >= ( const Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 >= r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 >= r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 >= r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 >= r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return l.valueI32 >= static_cast<i32>( stoll_i64( r.valueString ) );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return static_cast<i32>( stoll_i64( l.valueString ) ) >= r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return l.valueI64 >= stoll_i64( r.valueString );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return stoll_i64( l.valueString ) >= r.valueI64;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return stoll_i64( l.valueString ) >= stoll_i64( r.valueString );
-	}
-
-	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '>=' types( {}, {} )", l.type, r.type );
+	return apply_relational( lhs.deref(), rhs.deref(), []( auto a, auto b ) { return a >= b; }, ">=" );
 }
 
 Value operator - ( const Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 - r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 - r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 - r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 - r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return l.valueI32 - static_cast<i32>( stoll_i64( r.valueString ) );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) - r.valueI32 );
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return l.valueI64 - stoll_i64( r.valueString );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return std::to_string( stoll_i64( l.valueString ) - r.valueI64 );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return std::to_string( stoll_i64( l.valueString ) - stoll_i64( r.valueString ) );
-	}
-
-	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '-' types( {}, {} )", l.type, r.type );
+	return apply_arithmetic( lhs.deref(), rhs.deref(), []( auto a, auto b ) { return a - b; }, "-" );
 }
 
 Value & operator -= ( Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			lhs = l.valueI32 - r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			lhs = l.valueI32 - r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			lhs = l.valueI64 - r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			lhs = l.valueI64 - r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		lhs = l.valueI32 - static_cast<i32>( stoll_i64( r.valueString ) ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		lhs = std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) - r.valueI32 ); break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		lhs = l.valueI64 - stoll_i64( r.valueString ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		lhs = std::to_string( stoll_i64( l.valueString ) - r.valueI64 ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	lhs = std::to_string( stoll_i64( l.valueString ) - stoll_i64( r.valueString ) ); break;
-	default:
-		value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '-=' types( {}, {} )", l.type, r.type );
-	}
-
+	lhs = lhs - rhs;
 	return lhs;
 }
 
 Value operator + ( const Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 + r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 + r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 + r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 + r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return l.valueI32 + static_cast<i32>( stoll_i64( r.valueString ) );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) + r.valueI32 );
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return l.valueI64 + stoll_i64( r.valueString );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return std::to_string( stoll_i64( l.valueString ) + r.valueI64 );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return std::to_string( stoll_i64( l.valueString ) + stoll_i64( r.valueString ) );
-	}
-
-	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '+' types( {}, {} )", l.type, r.type );
+	return apply_arithmetic( lhs.deref(), rhs.deref(), []( auto a, auto b ) { return a + b; }, "+" );
 }
 
 Value & operator += ( Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			lhs = l.valueI32 + r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			lhs = l.valueI32 + r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			lhs = l.valueI64 + r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			lhs = l.valueI64 + r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		lhs = l.valueI32 + static_cast<i32>( stoll_i64( r.valueString ) ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		lhs = std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) + r.valueI32 ); break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		lhs = l.valueI64 + stoll_i64( r.valueString ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		lhs = std::to_string( stoll_i64( l.valueString ) + r.valueI64 ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	lhs = std::to_string( stoll_i64( l.valueString ) + stoll_i64( r.valueString ) ); break;
-	default:
-		value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '+=' types( {}, {} )", l.type, r.type );
-	}
-
+	lhs = lhs + rhs;
 	return lhs;
 }
 
 Value operator / ( const Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 / r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 / r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 / r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 / r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return l.valueI32 / static_cast<i32>( stoll_i64( r.valueString ) );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) / r.valueI32 );
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return l.valueI64 / stoll_i64( r.valueString );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return std::to_string( stoll_i64( l.valueString ) / r.valueI64 );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return std::to_string( stoll_i64( l.valueString ) / stoll_i64( r.valueString ) );
-	}
-
-	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '/' types( {}, {} )", l.type, r.type );
+	return apply_arithmetic( lhs.deref(), rhs.deref(), []( auto a, auto b ) { return a / b; }, "/" );
 }
 
 Value & operator /= ( Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			lhs = l.valueI32 / r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			lhs = l.valueI32 / r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			lhs = l.valueI64 / r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			lhs = l.valueI64 / r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		lhs = l.valueI32 / static_cast<i32>( stoll_i64( r.valueString ) ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		lhs = std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) / r.valueI32 ); break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		lhs = l.valueI64 / stoll_i64( r.valueString ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		lhs = std::to_string( stoll_i64( l.valueString ) / r.valueI64 ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	lhs = std::to_string( stoll_i64( l.valueString ) / stoll_i64( r.valueString ) ); break;
-	default:
-		value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '/=' types( {}, {} )", l.type, r.type );
-	}
-
+	lhs = lhs / rhs;
 	return lhs;
 }
 
 Value operator * ( const Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 * r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 * r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 * r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 * r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return l.valueI32 * static_cast<i32>( stoll_i64( r.valueString ) );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) * r.valueI32 );
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return l.valueI64 * stoll_i64( r.valueString );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return std::to_string( stoll_i64( l.valueString ) * r.valueI64 );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return std::to_string( stoll_i64( l.valueString ) * stoll_i64( r.valueString ) );
-	}
-
-	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '*' types( {}, {} )", l.type, r.type );
+	return apply_arithmetic( lhs.deref(), rhs.deref(), []( auto a, auto b ) { return a * b; }, "*" );
 }
 
 Value & operator *= ( Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			lhs = l.valueI32 * r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			lhs = l.valueI32 * r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			lhs = l.valueI64 * r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			lhs = l.valueI64 * r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		lhs = l.valueI32 * static_cast<i32>( stoll_i64( r.valueString ) ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		lhs = std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) * r.valueI32 ); break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		lhs = l.valueI64 * stoll_i64( r.valueString ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		lhs = std::to_string( stoll_i64( l.valueString ) * r.valueI64 ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	lhs = std::to_string( stoll_i64( l.valueString ) * stoll_i64( r.valueString ) ); break;
-	default:
-		value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '(=' types( {}, {} )", l.type, r.type );
-	}
-
+	lhs = lhs * rhs;
 	return lhs;
 }
 
@@ -722,45 +660,20 @@ Value & operator ^= ( Value &lhs, const Value &rhs )
 
 Value operator % ( const Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
+	auto modulo = []( auto a, auto b )
 	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			return l.valueI32 % r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			return l.valueI32 % r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			return l.valueI64 % r.valueI32;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			return l.valueI64 % r.valueI64;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		return l.valueI32 % static_cast<i32>( stoll_i64( r.valueString ) );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		return std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) % r.valueI32 );
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		return l.valueI64 % stoll_i64( r.valueString );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		return std::to_string( stoll_i64( l.valueString ) % r.valueI64 );
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	return std::to_string( stoll_i64( l.valueString ) % stoll_i64( r.valueString ) );
-	}
+		if constexpr ( std::is_floating_point_v<std::decay_t<decltype( a )>> || std::is_floating_point_v<std::decay_t<decltype( b )>> )
+			return std::fmod( a, b );
+		else
+			return a % b;
+	};
 
-	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '%' types( {}, {} )", l.type, r.type );
+	return apply_arithmetic( lhs.deref(), rhs.deref(), modulo, "%" );
 }
 
 Value & operator %= ( Value &lhs, const Value &rhs )
 {
-	const Value &l = lhs.deref();
-	const Value &r = rhs.deref();
-
-	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
-	{
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):			lhs = l.valueI32 % r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI64 ):			lhs = l.valueI32 % r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI32 ):			lhs = l.valueI64 % r.valueI32; break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::NumberI64 ):			lhs = l.valueI64 % r.valueI64; break;
-	case TYPE_PAIR( ValueType::NumberI32, ValueType::StringLiteral ):		lhs = l.valueI32 % static_cast<i32>( stoll_i64( r.valueString ) ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):		lhs = std::to_string( static_cast<i32>( stoll_i64( l.valueString ) ) % r.valueI32 ); break;
-	case TYPE_PAIR( ValueType::NumberI64, ValueType::StringLiteral ):		lhs = l.valueI64 % stoll_i64( r.valueString ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI64 ):		lhs = std::to_string( stoll_i64( l.valueString ) % r.valueI64 ); break;
-	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):	lhs = std::to_string( stoll_i64( l.valueString ) % stoll_i64( r.valueString ) ); break;
-	default:
-		value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled value '%=' types( {}, {} )", l.type, r.type );
-	}
-
+	lhs = lhs % rhs;
 	return lhs;
 }
 
