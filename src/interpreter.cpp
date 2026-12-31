@@ -242,6 +242,9 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "write_line"_k ] = Value( BuiltinFunctionID::OSWriteLine );
 		lwo.map[ "get_time"_k ] = Value( BuiltinFunctionID::OSGetTime );
 		lwo.map[ "get_date"_k ] = Value( BuiltinFunctionID::OSGetDate );
+		lwo.map[ "list"_k ] = Value( BuiltinFunctionID::OSList );
+		lwo.map[ "entry_type"_k ] = Value( BuiltinFunctionID::OSEntryType );
+		lwo.map[ "structure"_k ] = Value( BuiltinFunctionID::OSStructure );
 		target = lwo;
 	};
 

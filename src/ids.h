@@ -128,6 +128,9 @@ enum class BuiltinFunctionID
 	OSWriteLine,
 	OSGetTime,
 	OSGetDate,
+	OSList,
+	OSEntryType,
+	OSStructure,
 	NetInit,
 	NetQuit,
 	NetSockOpen,
@@ -193,4 +196,17 @@ enum class ValueType
 	Reference,
 	File,
 	Command,
+	DirectoryEntry,
+};
+
+enum class DirectoryEntryType
+{
+	RegularFile,
+	Directory,
+	Symlink,
+	Block,
+	Character,
+	Fifo,
+	Socket,
+	Unknown,
 };

@@ -1,10 +1,12 @@
 
+#include <algorithm>
 #include <ctime>
 #include <filesystem>
 #include <string>
 #include <string_view>
 
 #include "os_module.h"
+#include "interpreter.h"
 
 Value BuiltInNode_Struct_OS_MkDir( Interpreter *interpreter, Value &self, Node *args )
 {
@@ -292,4 +294,208 @@ Value BuiltInNode_Struct_OS_GetDate( Interpreter *interpreter, Value &self, Node
 	Arg arg = &args->children[ 0 ];
 	std::string format = interpreter->run( arg ).get_as_string( interpreter, arg );
 	return os_format_datetime( os_local_time(), format, true );
+}
+
+static DirectoryEntryType os_directory_entry_type( std::filesystem::file_type type )
+{
+	switch ( type )
+	{
+	case std::filesystem::file_type::regular: return DirectoryEntryType::RegularFile;
+	case std::filesystem::file_type::directory: return DirectoryEntryType::Directory;
+	case std::filesystem::file_type::symlink: return DirectoryEntryType::Symlink;
+	case std::filesystem::file_type::block: return DirectoryEntryType::Block;
+	case std::filesystem::file_type::character: return DirectoryEntryType::Character;
+	case std::filesystem::file_type::fifo: return DirectoryEntryType::Fifo;
+	case std::filesystem::file_type::socket: return DirectoryEntryType::Socket;
+	default: return DirectoryEntryType::Unknown;
+	}
+}
+
+static const char * os_directory_entry_type_name( DirectoryEntryType type )
+{
+	switch ( type )
+	{
+	case DirectoryEntryType::RegularFile: return "file";
+	case DirectoryEntryType::Directory: return "directory";
+	case DirectoryEntryType::Symlink: return "symlink";
+	case DirectoryEntryType::Block: return "block";
+	case DirectoryEntryType::Character: return "character";
+	case DirectoryEntryType::Fifo: return "fifo";
+	case DirectoryEntryType::Socket: return "socket";
+	case DirectoryEntryType::Unknown: return "unknown";
+	}
+
+	return "unknown";
+}
+
+Value BuiltInNode_Struct_OS_List( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	if ( args->children.size() < 1 || args->children.size() > 3 )
+		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "list received incorrect arguments." );
+
+	Value entries( ValueType::Arr );
+
+	Arg pathArg = &args->children[ 0 ];
+	std::string path = interpreter->run( pathArg ).get_as_string( interpreter, pathArg );
+	if ( path.empty() )
+		return entries;
+
+	bool recursive = false;
+	if ( args->children.size() >= 2 )
+	{
+		Arg recursiveArg = &args->children[ 1 ];
+		recursive = interpreter->run( recursiveArg ).get_as_bool( interpreter, recursiveArg );
+	}
+
+	bool filterType = false;
+	DirectoryEntryType typeFilter = DirectoryEntryType::Unknown;
+	if ( args->children.size() == 3 )
+	{
+		Arg typeArg = &args->children[ 2 ];
+		i32 type = interpreter->run( typeArg ).get_as_i32( interpreter, typeArg );
+		if ( type < static_cast<i32>( DirectoryEntryType::RegularFile ) || type > static_cast<i32>( DirectoryEntryType::Unknown ) )
+			interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "list received an invalid directory entry type." );
+		filterType = true;
+		typeFilter = static_cast<DirectoryEntryType>( type );
+	}
+
+	std::error_code error;
+	if ( !std::filesystem::is_directory( path, error ) || error )
+		return entries;
+
+	const std::filesystem::path root = std::filesystem::path( path ).lexically_normal();
+
+	auto add_entry = [&]( const std::filesystem::directory_entry &entry )
+	{
+		std::error_code statusError;
+		std::filesystem::file_type fileType = entry.symlink_status( statusError ).type();
+		if ( statusError )
+			fileType = std::filesystem::file_type::unknown;
+
+		DirectoryEntryType entryType = os_directory_entry_type( fileType );
+		if ( filterType && entryType != typeFilter )
+			return;
+
+		std::filesystem::path name = entry.path().lexically_relative( root );
+		if ( name.empty() )
+			name = entry.path().filename();
+
+		entries.arr.push_back( Value( name.generic_string(), entryType ) );
+	};
+
+	const auto options = std::filesystem::directory_options::skip_permission_denied;
+
+	if ( recursive )
+	{
+		std::filesystem::recursive_directory_iterator iter( root, options, error );
+		if ( error )
+			return entries;
+
+		const std::filesystem::recursive_directory_iterator end;
+		while ( iter != end )
+		{
+			add_entry( *iter );
+			iter.increment( error );
+			if ( error )
+				break;
+		}
+	}
+	else
+	{
+		std::filesystem::directory_iterator iter( root, options, error );
+		if ( error )
+			return entries;
+
+		const std::filesystem::directory_iterator end;
+		while ( iter != end )
+		{
+			add_entry( *iter );
+			iter.increment( error );
+			if ( error )
+				break;
+		}
+	}
+
+	std::ranges::sort( entries.arr, []( const Value &lhs, const Value &rhs )
+	{
+		return lhs.valueString < rhs.valueString;
+	} );
+
+	return entries;
+}
+
+Value BuiltInNode_Struct_OS_EntryType( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "entry_type", args, 1 );
+	Arg arg = &args->children[ 0 ];
+	Value &value = interpreter->run( arg ).deref();
+	if ( value.type == ValueType::DirectoryEntry )
+		return std::string( os_directory_entry_type_name( value.directoryEntryType ) );
+	if ( value.type == ValueType::Arr && value.map.find( "name"_k ) != value.map.end() )
+		return std::string( os_directory_entry_type_name( DirectoryEntryType::Directory ) );
+	interpreter->fatal( RESULT_CODE_VALUE_NOT_A_DIRECTORY_ENTRY, args, "entry_type called on a value that is not a directory entry." );
+}
+
+static Value os_build_structure( const std::filesystem::path &folder )
+{
+	Value entries( ValueType::Arr );
+
+	std::error_code error;
+	std::filesystem::directory_iterator iter( folder, std::filesystem::directory_options::skip_permission_denied, error );
+	if ( error )
+		return entries;
+
+	const std::filesystem::directory_iterator end;
+	while ( iter != end )
+	{
+		const std::filesystem::directory_entry &entry = *iter;
+		std::error_code statusError;
+		std::filesystem::file_type fileType = entry.symlink_status( statusError ).type();
+		if ( statusError )
+			fileType = std::filesystem::file_type::unknown;
+
+		DirectoryEntryType entryType = os_directory_entry_type( fileType );
+		std::string name = entry.path().filename().generic_string();
+
+		if ( entryType == DirectoryEntryType::Directory )
+		{
+			Value subFolder = os_build_structure( entry.path() );
+			subFolder.valueString = name;
+			subFolder.map[ "name"_k ] = name;
+			entries.arr.push_back( std::move( subFolder ) );
+		}
+		else
+		{
+			entries.arr.push_back( Value( name, entryType ) );
+		}
+
+		iter.increment( error );
+		if ( error )
+			break;
+	}
+
+	std::ranges::sort( entries.arr, []( const Value &lhs, const Value &rhs )
+	{
+		return lhs.valueString < rhs.valueString;
+	} );
+
+	return entries;
+}
+
+Value BuiltInNode_Struct_OS_Structure( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "structure", args, 1 );
+	Arg pathArg = &args->children[ 0 ];
+	std::string path = interpreter->run( pathArg ).get_as_string( interpreter, pathArg );
+	if ( path.empty() )
+		return Value( ValueType::Arr );
+
+	std::error_code error;
+	if ( !std::filesystem::is_directory( path, error ) || error )
+		return Value( ValueType::Arr );
+
+	return os_build_structure( std::filesystem::path( path ).lexically_normal() );
 }

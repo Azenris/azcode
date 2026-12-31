@@ -4,6 +4,7 @@
 #include <unordered_map>
 
 #include "enums.h"
+#include "ids.h"
 #include "net_module.h"
 
 static std::unordered_map<std::string, EnumType> EnumsMap =
@@ -78,6 +79,54 @@ static std::unordered_map<std::string, EnumType> EnumsMap =
 		{
 			.token = TokenID::Number,
 			.value = std::ios::noreplace,
+		},
+	},
+	{ "DIRECTORY_ENTRY_REGULAR_FILE",
+		{
+			.token = TokenID::Number,
+			.value = static_cast<i32>( DirectoryEntryType::RegularFile ),
+		},
+	},
+	{ "DIRECTORY_ENTRY_DIRECTORY",
+		{
+			.token = TokenID::Number,
+			.value = static_cast<i32>( DirectoryEntryType::Directory ),
+		},
+	},
+	{ "DIRECTORY_ENTRY_SYMLINK",
+		{
+			.token = TokenID::Number,
+			.value = static_cast<i32>( DirectoryEntryType::Symlink ),
+		},
+	},
+	{ "DIRECTORY_ENTRY_BLOCK",
+		{
+			.token = TokenID::Number,
+			.value = static_cast<i32>( DirectoryEntryType::Block ),
+		},
+	},
+	{ "DIRECTORY_ENTRY_CHARACTER",
+		{
+			.token = TokenID::Number,
+			.value = static_cast<i32>( DirectoryEntryType::Character ),
+		},
+	},
+	{ "DIRECTORY_ENTRY_FIFO",
+		{
+			.token = TokenID::Number,
+			.value = static_cast<i32>( DirectoryEntryType::Fifo ),
+		},
+	},
+	{ "DIRECTORY_ENTRY_SOCKET",
+		{
+			.token = TokenID::Number,
+			.value = static_cast<i32>( DirectoryEntryType::Socket ),
+		},
+	},
+	{ "DIRECTORY_ENTRY_UNKNOWN",
+		{
+			.token = TokenID::Number,
+			.value = static_cast<i32>( DirectoryEntryType::Unknown ),
 		},
 	},
 };

@@ -113,6 +113,7 @@ struct Value
 		Node *valueNode;
 		Value *valueRef;
 		i32 valueInbuiltFunc;
+		DirectoryEntryType directoryEntryType;
 	};
 
 	std::shared_ptr<std::fstream> file;
@@ -222,6 +223,15 @@ struct Value
 		, valueString( name )
 	{
 		*file = std::move( fileStream );
+	}
+
+	Value( const std::string &name, DirectoryEntryType entryType )
+		: type( ValueType::DirectoryEntry )
+		, scope( SCOPE_NONE )
+		, directoryEntryType( entryType )
+		, valueString( name )
+	{
+		map[ "name"_k ] = name;
 	}
 
 	Value & operator = ( const Value &rhs );
@@ -334,6 +344,7 @@ struct std::formatter<ValueType>
 		case ValueType::Reference: name = "Reference"; break;
 		case ValueType::File: name = "File"; break;
 		case ValueType::Command: name = "Command"; break;
+		case ValueType::DirectoryEntry: name = "DirectoryEntry"; break;
 		default: name = "Unhandled ValueType"; break;
 		}
 
@@ -415,6 +426,7 @@ struct std::formatter<Value> : std::formatter<string_view>
 		case ValueType::Reference:			return std::format_to( ctx.out(), "{}", *value.valueRef );
 		case ValueType::File:				return std::format_to( ctx.out(), "{}", value.valueString );
 		case ValueType::Command:			return std::format_to( ctx.out(), "{}", Keywords[ static_cast<i32>( value.keywordID ) ].name );
+		case ValueType::DirectoryEntry:		return std::format_to( ctx.out(), "{}", value.valueString );
 		}
 
 		return std::format_to( ctx.out(), "Unhandled value ValueType( {} )", value.type );

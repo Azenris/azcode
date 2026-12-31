@@ -54,6 +54,81 @@ assert os.exists( nestedFolder )
 os.rm( "temp/test_folder" )
 assert os.exists( "temp/test_folder" ) == false
 
+// list files and folders, recursively and non-recursively
+listFolder = "temp/list_test"
+os.rm( listFolder )
+assert os.mkdir( listFolder )
+assert os.mkdir( "temp/list_test/sub" )
+
+listFile = os.open( "temp/list_test/a.txt" )
+os.close( listFile )
+nestedFile = os.open( "temp/list_test/sub/b.txt" )
+os.close( nestedFile )
+
+entries = os.list( listFolder )
+assert entries.count() == 2
+foundFile = 0
+foundFolder = 0
+for ( entry : entries ) {
+	if ( entry == "a.txt" ) {
+		foundFile += 1
+		assert os.entry_type( entry ) == "file"
+	}
+	if ( entry == "sub" ) {
+		foundFolder += 1
+		assert os.entry_type( entry ) == "directory"
+	}
+}
+assert foundFile == 1
+assert foundFolder == 1
+
+recursiveEntries = os.list( listFolder, true )
+assert recursiveEntries.count() == 3
+foundNested = 0
+for ( entry : recursiveEntries ) {
+	if ( entry == "sub/b.txt" ) {
+		foundNested += 1
+		assert os.entry_type( entry ) == "file"
+	}
+}
+assert foundNested == 1
+
+fileEntries = os.list( listFolder, false, DIRECTORY_ENTRY_REGULAR_FILE )
+assert fileEntries.count() == 1
+assert fileEntries[ 0 ] == "a.txt"
+assert os.entry_type( fileEntries[ 0 ] ) == "file"
+
+folderEntries = os.list( listFolder, false, DIRECTORY_ENTRY_DIRECTORY )
+assert folderEntries.count() == 1
+assert folderEntries[ 0 ] == "sub"
+assert os.entry_type( folderEntries[ 0 ] ) == "directory"
+
+recursiveFiles = os.list( listFolder, true, DIRECTORY_ENTRY_REGULAR_FILE )
+assert recursiveFiles.count() == 2
+assert recursiveFiles[ 0 ] == "a.txt"
+assert recursiveFiles[ 1 ] == "sub/b.txt"
+
+recursiveFolders = os.list( listFolder, true, DIRECTORY_ENTRY_DIRECTORY )
+assert recursiveFolders.count() == 1
+assert recursiveFolders[ 0 ] == "sub"
+
+missingEntries = os.list( "temp/list_test/missing" )
+assert missingEntries.count() == 0
+
+// nested directory structure, folders become arrays
+structure = os.structure( listFolder )
+assert structure.count() == 2
+assert structure[ 0 ] == "a.txt"
+assert os.entry_type( structure[ 0 ] ) == "file"
+subStructure = structure[ 1 ]
+assert subStructure.name == "sub"
+assert os.entry_type( subStructure ) == "directory"
+assert subStructure.count() == 1
+assert subStructure[ 0 ] == "b.txt"
+assert os.entry_type( subStructure[ 0 ] ) == "file"
+
+os.rm( listFolder )
+
 // time and date tests
 assert os.get_time( "literal" ) == "literal"
 assert os.get_date( "literal" ) == "literal"

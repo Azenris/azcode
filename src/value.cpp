@@ -212,6 +212,7 @@ Value & Value::operator = ( const Value &rhs )
 	case ValueType::Reference: l.valueRef = r.valueRef; break;
 	case ValueType::File: break;
 	case ValueType::Command: l.keywordID = r.keywordID; break;
+	case ValueType::DirectoryEntry: l.directoryEntryType = r.directoryEntryType; break;
 	default: break;
 	}
 
@@ -273,6 +274,7 @@ bool Value::get_as_bool( Interpreter *interpreter, Node *node )
 	case ValueType::Reference: return valueRef->get_as_bool( interpreter, node );
 	case ValueType::File: return file && file->is_open();
 	case ValueType::Command: return false;
+	case ValueType::DirectoryEntry: return true;
 	default: break;
 	}
 
@@ -388,6 +390,7 @@ std::string Value::get_as_string( Interpreter *interpreter, Node *node )
 	case ValueType::StringLiteral: return valueString;
 	case ValueType::Reference: return valueRef->get_as_string( interpreter, node );
 	case ValueType::File: return valueString;
+	case ValueType::DirectoryEntry: return valueString;
 	default: break;
 	}
 
@@ -576,6 +579,7 @@ i64 Value::count() const
 	case ValueType::Reference: return valueRef->count();
 	case ValueType::File: return 0;
 	case ValueType::Command: return 0;
+	case ValueType::DirectoryEntry: return 0;
 	default: break;
 	}
 	return 0;
@@ -651,6 +655,12 @@ bool operator == ( const Value &lhs, const Value &rhs )
 
 	case TYPE_PAIR( ValueType::NumberI32, ValueType::NumberI32 ):
 		return l.valueI32 == r.valueI32;
+
+	case TYPE_PAIR( ValueType::DirectoryEntry, ValueType::StringLiteral ):
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::DirectoryEntry ):
+		return l.valueString == r.valueString;
+	case TYPE_PAIR( ValueType::DirectoryEntry, ValueType::DirectoryEntry ):
+		return l.valueString == r.valueString && l.directoryEntryType == r.directoryEntryType;
 	}
 
 	value_fatal( RESULT_CODE_VALUE_UNDEFINED_COMPARITOR, "Unhandled value '==' types( {}, {} )", l.type, r.type );

@@ -268,6 +268,19 @@ import args
   `get_date( format )`. Time formats support `HH`, `MM`, and `SS`
   (for example `"HH:MM:SS"`); date formats support `YYYY`, `YY`, `MM`, and
   `DD` (for example `"YY-MM-DD"`). Other characters are copied as-is.
+  `list( path, recursive, type )` returns an array of `DirectoryEntry` values for the
+  files and folders in `path`. Each entry's string value is its name relative
+  to `path`, and `entry_type( entry )` returns one of `"file"`, `"directory"`,
+  `"symlink"`, `"block"`, `"character"`, `"fifo"`, `"socket"`, or `"unknown"`.
+  Recursion defaults to `false`. The optional `type` filters entries using the
+  `DIRECTORY_ENTRY_REGULAR_FILE`, `DIRECTORY_ENTRY_DIRECTORY`,
+  `DIRECTORY_ENTRY_SYMLINK`, `DIRECTORY_ENTRY_BLOCK`, `DIRECTORY_ENTRY_CHARACTER`,
+  `DIRECTORY_ENTRY_FIFO`, `DIRECTORY_ENTRY_SOCKET`, or `DIRECTORY_ENTRY_UNKNOWN`
+  constants. `structure( path )` returns a nested array of the directory tree
+  instead: files remain `DirectoryEntry` values, while folders become arrays
+  containing their contents. Each folder array exposes its name through
+  `.name` (as do `DirectoryEntry` values), and nested folders are arrays
+  within it.
 - `net` provides socket operations such as `init`, `quit`, `sockopen`,
   `sockvalid`, `sockclose`, `socktimeout`, `sockname`, `bind`, `listen`,
   `connect`, `send`, and `recv`.
