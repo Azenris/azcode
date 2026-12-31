@@ -694,7 +694,7 @@ Value Interpreter::run( Node *node )
 	case NodeID::Import:
 		{
 			Node *id = node->left;
-			const std::string &name = id->token->value.valueString;
+			const std::string &name = node->right->token->value.valueString;
 			auto iter = builtInImports.find( name );
 			if ( iter == builtInImports.end() )
 				fatal( RESULT_CODE_INVALID_IMPORT, node, "Invalid Import \"{}\"", name );

@@ -253,7 +253,8 @@ result = add( 2, 3 )
 
 ### Modules
 
-Built-in modules are loaded with `import`:
+Built-in modules are loaded with `import`. An optional `> name` suffix binds
+the module under a custom name:
 
 ```azc
 import os

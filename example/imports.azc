@@ -8,3 +8,15 @@ os.mkdir( dir )
 assert os.exists( dir )
 os.rm( dir )
 assert os.exists( dir ) == false
+
+// Imports can be bound to a custom name.
+import os > o
+aliasDir = "testAliasDir6182515"
+o.mkdir( aliasDir )
+assert o.exists( aliasDir )
+o.rm( aliasDir )
+assert o.exists( aliasDir ) == false
+
+import math > m
+assert m.sqrt( 9 ) == 3
+assert m.abs( 0 - 4 ) == 4

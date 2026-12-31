@@ -509,9 +509,19 @@ static Node *parser_parse_keyword( Parser *parser )
 	case KeywordID::Import:
 		{
 			Node *node = new_node( parser, NodeID::Import, token );
-			Token *idToken = parser_consume( parser, TokenID::Identifier );
-			Node *id = new_node( parser, NodeID::Identifier, idToken );
-			node->left = parser_index_identifier( parser, id, IdentifierType::Global, 0, true );
+			Token *importToken = parser_consume( parser, TokenID::Identifier );
+			Node *importId = new_node( parser, NodeID::Identifier, importToken );
+			Node *targetId = importId;
+
+			if ( parser->token->id == TokenID::GreaterThan )
+			{
+				parser_consume( parser, TokenID::GreaterThan );
+				Token *aliasToken = parser_consume( parser, TokenID::Identifier );
+				targetId = new_node( parser, NodeID::Identifier, aliasToken );
+			}
+
+			node->left = parser_index_identifier( parser, targetId, IdentifierType::Global, 0, true );
+			node->right = importId;
 			return node;
 		}
 
