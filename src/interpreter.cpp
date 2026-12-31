@@ -128,48 +128,76 @@ static std::string build_string( Interpreter *interpreter, Node *node, Node *str
 	for ( auto argNode : argNodes->children )
 		args.push_back( interpreter->run( argNode ) );
 
-	const char *fmt = str.valueString.c_str();
-	const char *start = fmt;
-	char *end;
+	const std::string &format = str.valueString;
+	u64 start = 0;
+	i32 nextArg = 0;
 
-	while ( *fmt != '\0' )
+	for ( u64 i = 0; i < format.size(); )
 	{
-		if ( *fmt == '%' )
-		{
-			if ( *( fmt + 1 ) != '%' )
-			{
-				fmt += 1;
+		char c = format[ i ];
 
-				i32 num;
-				if ( to_int( &num, fmt, &end ) == ToIntResult::Success && num >= 0 && num < static_cast<i32>( args.size() ) )
-				{
-					fmt = end;
-					std::format_to( std::back_inserter( ret ), "{}{}", std::string_view( start, fmt - ( start + 2 ) ), args[ num ] );
-					start = fmt;
-				}
-				else
-				{
-					interpreter->fatal( RESULT_CODE_PRINT_FORMAT_TOKEN_ID_UNEXPECTED, "Println format token id unexpected." );
-				}
+		if ( c == '%' )
+		{
+			if ( i + 1 < format.size() && format[ i + 1 ] == '%' )
+			{
+				ret.append( format, start, i - start );
+				ret += '%';
+				i += 2;
+				start = i;
+				continue;
+			}
+
+			char *end = nullptr;
+			i32 num = 0;
+			if ( i + 1 >= format.size() || to_int( &num, format.c_str() + i + 1, &end, 10 ) != ToIntResult::Success || num < 0 || num >= static_cast<i32>( args.size() ) )
+				interpreter->fatal( RESULT_CODE_PRINT_FORMAT_TOKEN_ID_UNEXPECTED, "Println format token id unexpected." );
+
+			ret.append( format, start, i - start );
+			std::format_to( std::back_inserter( ret ), "{}", args[ num ] );
+			i = static_cast<u64>( end - format.c_str() );
+			start = i;
+		}
+		else if ( c == '{' )
+		{
+			if ( i + 1 < format.size() && format[ i + 1 ] == '{' )
+			{
+				ret.append( format, start, i - start );
+				ret += '{';
+				i += 2;
+				start = i;
+			}
+			else if ( i + 1 < format.size() && format[ i + 1 ] == '}' )
+			{
+				if ( nextArg >= static_cast<i32>( args.size() ) )
+					interpreter->fatal( RESULT_CODE_PRINT_FORMAT_TOKEN_ID_UNEXPECTED, "Println format expected more arguments." );
+
+				ret.append( format, start, i - start );
+				std::format_to( std::back_inserter( ret ), "{}", args[ nextArg++ ] );
+				i += 2;
+				start = i;
 			}
 			else
 			{
-				fmt += 1;
-				std::format_to( std::back_inserter( ret ), "{}", std::string_view( start, fmt - start ) );
-				fmt += 1;
-				start = fmt;
+				++i;
 			}
+		}
+		else if ( c == '}' && i + 1 < format.size() && format[ i + 1 ] == '}' )
+		{
+			ret.append( format, start, i - start );
+			ret += '}';
+			i += 2;
+			start = i;
 		}
 		else
 		{
-			fmt += 1;
+			++i;
 		}
 	}
 
-	std::format_to( std::back_inserter( ret ), "{}", std::string_view( start, fmt - start ) );
+	ret.append( format, start, format.size() - start );
 
 	if ( addNewline )
-		std::format_to( std::back_inserter( ret ), "\n" );
+		ret += '\n';
 
 	return ret;
 }
@@ -578,29 +606,33 @@ Value Interpreter::run( Node *node )
 
 	case NodeID::Print:
 		{
+			std::FILE *stream = ( node->value.type == ValueType::NumberI32 && node->value.valueI32 != 0 ) ? stderr : stdout;
+
 			if ( node->children.empty() )
 			{
-				std::print( "{}", run( node->left ) );
+				con::print( stream, "{}", run( node->left ) );
 			}
 			else
 			{
-				std::print( "{}", build_string( this, node, node->left, node, false ) );
+				con::print( stream, "{}", build_string( this, node, node->left, node, false ) );
 			}
 		}
 		break;
 
 	case NodeID::Println:
 		{
+			std::FILE *stream = ( node->value.type == ValueType::NumberI32 && node->value.valueI32 != 0 ) ? stderr : stdout;
+
 			if ( node->children.empty() )
 			{
 				if ( node->left )
-					std::println( "{}", run( node->left ) );
+					con::println( stream, "{}", run( node->left ) );
 				else
-					std::println( "" );
+					con::println( stream, "" );
 			}
 			else
 			{
-				std::println( "{}", build_string( this, node, node->left, node, false ) );
+				con::println( stream, "{}", build_string( this, node, node->left, node, false ) );
 			}
 		}
 		break;

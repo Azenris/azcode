@@ -220,8 +220,17 @@ result = add( 2, 3 )
 ### Output and assertions
 
 - `print` writes without a trailing newline; `println` writes with one.
-- Format strings use `%0`, `%1`, ... for arguments and `%%` for a literal `%`:
+  `print.out` / `println.out` write to standard output (the default), while
+  `print.err` / `println.err` write to standard error:
   ```azc
+  println.out "value = %0", 22
+  println.err "value = %0", 22
+  ```
+- Format strings can use `{}` placeholders filled in order, or the
+  indexed `%0`, `%1`, ... form (useful for repeating or reordering arguments).
+  Use `%%` for a literal `%` and `{{` / `}}` for literal braces:
+  ```azc
+  println "this = {}, that = {}", 22, 55
   println "name = %0, age = %1", name, age
   ```
   Both `println "fmt", args` and `println( "fmt", args )` forms are accepted.

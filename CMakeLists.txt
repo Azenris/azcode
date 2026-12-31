@@ -46,5 +46,5 @@ foreach(example IN ITEMS arithmetic arrays files functions imports looping objec
 endforeach()
 
 set_tests_properties(example_printing PROPERTIES
-    PASS_REGULAR_EXPRESSION "Message : 9-6%"
+    PASS_REGULAR_EXPRESSION "Message : 22, old : 6-22%"
 )

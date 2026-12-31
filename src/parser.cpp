@@ -393,6 +393,22 @@ static void parser_parse_named_lidx( Parser *parser )
 	parser_consume( parser, TokenID::Comma );
 }
 
+static i32 parser_parse_print_stream( Parser *parser )
+{
+	if ( parser->token->id != TokenID::Period )
+		return 0;
+
+	parser_consume( parser, TokenID::Period );
+	Token *token = parser_consume( parser, TokenID::Identifier );
+
+	if ( token->value.valueString == "out" )
+		return 0;
+	if ( token->value.valueString == "err" )
+		return 1;
+
+	parser_fatal( RESULT_CODE_UNEXPECTED_TOKEN, "Unexpected print stream \"{}\". Expected \"out\" or \"err\".", token->value.valueString );
+}
+
 static Node *parser_parse_codeblock( Parser *parser, Node *node, bool functionBLock = false, bool bindLidx = false )
 {
 	parser->scope.emplace_back( node, functionBLock );
@@ -502,6 +518,7 @@ static Node *parser_parse_keyword( Parser *parser )
 	case KeywordID::Print:
 		{
 			Node *node = new_node( parser, NodeID::Print, token );
+			node->value = parser_parse_print_stream( parser );
 			if ( parser->token->id != TokenID::NewLine )
 			{
 				bool paren = ( parser->token->id == TokenID::ParenOpen );
@@ -526,6 +543,7 @@ static Node *parser_parse_keyword( Parser *parser )
 	case KeywordID::Println:
 		{
 			Node *node = new_node( parser, NodeID::Println, token );
+			node->value = parser_parse_print_stream( parser );
 			if ( parser->token->id != TokenID::NewLine )
 			{
 				bool paren = ( parser->token->id == TokenID::ParenOpen );

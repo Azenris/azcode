@@ -28,6 +28,19 @@ println( "temp3 %0", temp )
 
 println "temp3 %0", temp
 
+// Sequential {} formatting (old %0 style still works)
+println "this = {}, that = {}", 22, 55
+println "Message : {}, old : %1-%0%%", 22, 6, 9
+println "braces literal {{}} and {} = {}", 1, 2
+
+// Explicit streams
+println.out "out = %0", 22
+println.err "err = %0", 22
+println.out "out = {}, {}", 33, 44
+println.err "err = {}, {}", 55, 66
+print.out "out print = {} ", 77
+println
+
 obj = {
 	a = 1,
 	b = 2,
