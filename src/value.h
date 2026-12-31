@@ -22,13 +22,8 @@ constexpr i32 TypeShift = 16;
 
 #define TYPE_PAIR( t0, t1 ) ( ( static_cast<i32>( t0 ) << TypeShift ) | static_cast<i32>( t1 ) )
 
-enum SCOPE
-{
-	SCOPE_UNSET = -3,
-	SCOPE_STRUCT = -2,
-	SCOPE_LOCAL = -1,
-	SCOPE_GLOBAL = 0,
-};
+// Marks a value that is not owned by a live local scope.
+constexpr i32 SCOPE_NONE = -1;
 
 enum class ReturnUse
 {
@@ -64,7 +59,7 @@ struct Value
 	// -- --
 	Value()
 		: type( ValueType::Undefined )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 	{
 	}
 
@@ -72,41 +67,41 @@ struct Value
 
 	Value( nullptr_t )
 		: type( ValueType::Undefined )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 	{
 	}
 
 	Value( i32 val )
 		: type( ValueType::NumberI32 )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, valueI32( val )
 	{
 	}
 
 	Value( i64 val )
 		: type( ValueType::NumberI64 )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, valueI64( val )
 	{
 	}
 
 	Value( const std::string &str )
 		: type( ValueType::StringLiteral )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, valueString( str )
 	{
 	}
 
 	Value( const char *str )
 		: type( ValueType::StringLiteral )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, valueString( str )
 	{
 	}
 
 	Value( TokenID tokenID, const char *str )
 		: type( ValueType::TokenID )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, tokenID( tokenID )
 		, valueString( str )
 	{
@@ -114,7 +109,7 @@ struct Value
 
 	Value( KeywordID keywordID, const char *str )
 		: type( ValueType::KeywordID )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, keywordID( keywordID )
 		, valueString( str )
 	{
@@ -122,35 +117,35 @@ struct Value
 
 	Value( KeywordID keywordID )
 		: type( ValueType::Command )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, keywordID( keywordID )
 	{
 	}
 
 	Value( Node *node )
 		: type( ValueType::Node )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, valueNode( node )
 	{
 	}
 
 	Value( BuiltinFunctionID builtinFunction )
 		: type( ValueType::InbuiltFunc )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, valueInbuiltFunc( static_cast<i32>( builtinFunction ) )
 	{
 	}
 
 	Value( Value *value )
 		: type( ValueType::Reference )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, valueRef( value )
 	{
 	}
 
 	Value( std::string &name, std::fstream &fileStream )
 		: type( ValueType::File )
-		, scope( SCOPE_UNSET )
+		, scope( SCOPE_NONE )
 		, file( std::make_shared<std::fstream>() )
 		, valueString( name )
 	{

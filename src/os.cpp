@@ -1,5 +1,8 @@
 
+#include <ctime>
 #include <filesystem>
+#include <string>
+#include <string_view>
 
 #include "os.h"
 
@@ -186,4 +189,107 @@ Value BuiltInNode_Struct_OS_WriteLine( Interpreter *interpreter, Value &self, No
 	i64 size = static_cast<i64>( data.size() );
 	value.file->write( data.data(), data.size() );
 	return size;
+}
+
+static std::tm os_local_time()
+{
+	std::time_t now = std::time( nullptr );
+	std::tm localTime{};
+
+#ifdef _WIN32
+	localtime_s( &localTime, &now );
+#else
+	localtime_r( &now, &localTime );
+#endif
+
+	return localTime;
+}
+
+static void os_append_padded( std::string &out, i32 value, u64 width )
+{
+	std::string digits = std::to_string( value );
+	if ( digits.size() < width )
+		out.append( width - digits.size(), '0' );
+	out += digits;
+}
+
+static std::string os_format_datetime( const std::tm &tm, const std::string &format, bool date )
+{
+	std::string out;
+	out.reserve( format.size() + 8 );
+
+	for ( u64 i = 0; i < format.size(); )
+	{
+		if ( date )
+		{
+			if ( format.compare( i, 4, "YYYY" ) == 0 )
+			{
+				os_append_padded( out, tm.tm_year + 1900, 4 );
+				i += 4;
+				continue;
+			}
+			if ( format.compare( i, 2, "YY" ) == 0 )
+			{
+				os_append_padded( out, ( tm.tm_year + 1900 ) % 100, 2 );
+				i += 2;
+				continue;
+			}
+			if ( format.compare( i, 2, "MM" ) == 0 )
+			{
+				os_append_padded( out, tm.tm_mon + 1, 2 );
+				i += 2;
+				continue;
+			}
+			if ( format.compare( i, 2, "DD" ) == 0 )
+			{
+				os_append_padded( out, tm.tm_mday, 2 );
+				i += 2;
+				continue;
+			}
+		}
+		else
+		{
+			if ( format.compare( i, 2, "HH" ) == 0 )
+			{
+				os_append_padded( out, tm.tm_hour, 2 );
+				i += 2;
+				continue;
+			}
+			if ( format.compare( i, 2, "MM" ) == 0 )
+			{
+				os_append_padded( out, tm.tm_min, 2 );
+				i += 2;
+				continue;
+			}
+			if ( format.compare( i, 2, "SS" ) == 0 )
+			{
+				os_append_padded( out, tm.tm_sec, 2 );
+				i += 2;
+				continue;
+			}
+		}
+
+		out += format[ i ];
+		++i;
+	}
+
+	return out;
+}
+
+Value BuiltInNode_Struct_OS_GetTime( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "get_time", args, 1 );
+	Arg arg = &args->children[ 0 ];
+	std::string format = interpreter->run( arg ).get_as_string( interpreter, arg );
+	return os_format_datetime( os_local_time(), format, false );
+}
+
+Value BuiltInNode_Struct_OS_GetDate( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "get_date", args, 1 );
+	Arg arg = &args->children[ 0 ];
+	std::string format = interpreter->run( arg ).get_as_string( interpreter, arg );
+	return os_format_datetime( os_local_time(), format, true );
 }

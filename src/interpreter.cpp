@@ -209,6 +209,8 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "read_file" ] = Value( BuiltinFunctionID::ReadFile );
 		lwo.map[ "write" ] = Value( BuiltinFunctionID::Write );
 		lwo.map[ "write_line" ] = Value( BuiltinFunctionID::WriteLine );
+		lwo.map[ "get_time" ] = Value( BuiltinFunctionID::GetTime );
+		lwo.map[ "get_date" ] = Value( BuiltinFunctionID::GetDate );
 		target = lwo;
 	};
 
@@ -976,7 +978,7 @@ Value &Interpreter::get_or_create_value( Node *node )
 		value = &value->deref().map[ child->value.valueString ];
 		if ( value->type == ValueType::Undefined )
 			*value = Value( ValueType::Struct );
-		value->scope = SCOPE_STRUCT;
+		value->scope = SCOPE_NONE;
 	}
 
 	if ( value == nullptr )

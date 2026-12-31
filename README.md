@@ -1,5 +1,9 @@
 # azcode
 
+> [!NOTE]
+> This project was started by hand and is now partially written with AI. All
+> code is checked manually.
+
 `azcode` is a small, dynamically typed scripting language and tree-walking
 interpreter written in C++23.
 
@@ -144,7 +148,8 @@ To clean build output, use `clean.sh` or `clean.bat`.
   assert values[ 1 ] == 2
   ```
   Trailing commas are allowed. Arrays support methods such as `push`, `pop`,
-  `count`, and `sort` (see `example/arrays.azc`).
+  `count`, `sort`, and `tally` (`tally` sums numeric elements, treating
+  non-numbers as `0`; see `example/arrays.azc`).
 - Structs/objects use `{ ... }` with comma-separated fields. Fields use `=` for
   values and `:=` for functions:
   ```azc
@@ -239,7 +244,10 @@ import args
 
 - `os` provides file and directory operations such as `open`, `close`,
   `exists`, `mkdir`, `rm`, `read`, `read_line`, `read_file`, `write`,
-  `write_line`, and `file_size`.
+  `write_line`, and `file_size`, plus `get_time( format )` and
+  `get_date( format )`. Time formats support `HH`, `MM`, and `SS`
+  (for example `"HH:MM:SS"`); date formats support `YYYY`, `YY`, `MM`, and
+  `DD` (for example `"YY-MM-DD"`). Other characters are copied as-is.
 - `net` provides socket operations such as `init`, `quit`, `sockopen`,
   `sockvalid`, `sockclose`, `socktimeout`, `sockname`, `bind`, `listen`,
   `connect`, `send`, and `recv`.

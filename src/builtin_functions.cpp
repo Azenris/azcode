@@ -54,12 +54,31 @@ static Value BuiltInNode_Array_Sort( Interpreter *interpreter, Value &self, Node
 	return 0;
 }
 
+static Value BuiltInNode_Array_Tally( Interpreter *interpreter, Value &self, Node *args )
+{
+	interpreter->expect_arg( "tally", args, 0 );
+	Value &l = self.deref();
+	i64 total = 0;
+
+	for ( Value &element : l.arr )
+	{
+		const Value &value = element.deref();
+		if ( value.type == ValueType::NumberI32 )
+			total += value.valueI32;
+		else if ( value.type == ValueType::NumberI64 )
+			total += value.valueI64;
+	}
+
+	return total;
+}
+
 const BuiltinFunction BUILTIN_FUNCTIONS[] =
 {
 	{ .name = "count", .func = BuiltInNode_Count, .returnUse = ReturnUse::MustUse },
 	{ .name = "push", .func = BuiltInNode_Array_Push, .returnUse = ReturnUse::Optional },
 	{ .name = "pop", .func = BuiltInNode_Array_Pop, .returnUse = ReturnUse::Optional },
 	{ .name = "sort", .func = BuiltInNode_Array_Sort, .returnUse = ReturnUse::Optional },
+	{ .name = "tally", .func = BuiltInNode_Array_Tally, .returnUse = ReturnUse::MustUse },
 	{ .name = "mkdir", .func = BuiltInNode_Struct_OS_MkDir, .returnUse = ReturnUse::Optional },
 	{ .name = "rm", .func = BuiltInNode_Struct_OS_Rm, .returnUse = ReturnUse::Optional },
 	{ .name = "open", .func = BuiltInNode_Struct_OS_Open, .returnUse = ReturnUse::MustAssign },
@@ -71,6 +90,8 @@ const BuiltinFunction BUILTIN_FUNCTIONS[] =
 	{ .name = "read_file", .func = BuiltInNode_Struct_OS_ReadFile, .returnUse = ReturnUse::MustUse },
 	{ .name = "write", .func = BuiltInNode_Struct_OS_Write, .returnUse = ReturnUse::Optional },
 	{ .name = "write_line", .func = BuiltInNode_Struct_OS_WriteLine, .returnUse = ReturnUse::Optional },
+	{ .name = "get_time", .func = BuiltInNode_Struct_OS_GetTime, .returnUse = ReturnUse::MustUse },
+	{ .name = "get_date", .func = BuiltInNode_Struct_OS_GetDate, .returnUse = ReturnUse::MustUse },
 	{ .name = "init", .func = BuiltInNode_Struct_NET_Init, .returnUse = ReturnUse::Optional },
 	{ .name = "quit", .func = BuiltInNode_Struct_NET_Quit, .returnUse = ReturnUse::Optional },
 	{ .name = "sockopen", .func = BuiltInNode_Struct_NET_SockOpen, .returnUse = ReturnUse::MustAssign },

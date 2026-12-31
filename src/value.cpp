@@ -57,7 +57,7 @@ template <typename... T>
 
 Value::Value( ValueType type )
 	: type( type )
-	, scope( SCOPE_UNSET )
+	, scope( SCOPE_NONE )
 {
 	switch ( type )
 	{
@@ -71,6 +71,7 @@ Value::Value( ValueType type )
 		map[ "pop" ] = Value( BuiltinFunctionID::Pop );
 		map[ "count" ] = Value( BuiltinFunctionID::Count );
 		map[ "sort" ] = Value( BuiltinFunctionID::Sort );
+		map[ "tally" ] = Value( BuiltinFunctionID::Tally );
 		break;
 
 	default:
@@ -132,7 +133,7 @@ void Value::update_parent( Value *parent )
 
 	Value &value = map[ "parent" ];
 	value.type = ValueType::Reference;
-	value.scope = SCOPE_STRUCT;
+	value.scope = SCOPE_NONE;
 	value.valueRef = parent;
 
 	for ( auto &entry : map )

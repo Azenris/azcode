@@ -64,3 +64,16 @@ t3 = 9
 
 add3 = [ t1, t2, t3, 11 ]
 assert add3.count() == 4
+
+tallyNumbers = [ 1, 2, 3, 4 ]
+assert tallyNumbers.tally() == 10
+
+tallyMixed = [ 10, "not a number", 20, [ 1, 2 ], 30 ]
+assert tallyMixed.tally() == 60
+
+negative = 0 - 10
+tallyNegative = [ negative, 15, "skip" ]
+assert tallyNegative.tally() == 5
+
+tallyEmpty = []
+assert tallyEmpty.tally() == 0

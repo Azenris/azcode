@@ -17,3 +17,5 @@ Value BuiltInNode_Struct_OS_ReadLine( Interpreter *interpreter, Value &self, Nod
 Value BuiltInNode_Struct_OS_ReadFile( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_Write( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_WriteLine( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_OS_GetTime( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_OS_GetDate( Interpreter *interpreter, Value &self, Node *args );
