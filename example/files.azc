@@ -129,6 +129,159 @@ assert os.entry_type( subStructure[ 0 ] ) == "file"
 
 os.rm( listFolder )
 
+// copy, move, and archive tests
+transferRoot = "temp/transfer_test"
+os.rm( transferRoot )
+assert os.mkdir( transferRoot )
+
+// empty paths are rejected
+assert os.copy( "", "temp/transfer_test/copy_destination.txt" ) == false
+assert os.copy( "temp/transfer_test/copy_source.txt", "" ) == false
+assert os.move( "", "temp/transfer_test/move_destination.txt" ) == false
+assert os.move( "temp/transfer_test/move_source.txt", "" ) == false
+assert os.archive( "", "temp/transfer_test/archive_destination" ) == false
+assert os.archive( "temp/transfer_test/archive_source", "" ) == false
+
+// copy a single file, including into an existing directory
+copySource = os.open( "temp/transfer_test/copy_source.txt" )
+os.write( copySource, "copy me" )
+os.close( copySource )
+assert os.copy( "temp/transfer_test/copy_source.txt", "temp/transfer_test/copy_destination.txt" )
+assert os.exists( "temp/transfer_test/copy_source.txt" )
+assert os.read_file( "temp/transfer_test/copy_destination.txt" ) == "copy me"
+
+assert os.mkdir( "temp/transfer_test/copy_into" )
+assert os.copy( "temp/transfer_test/copy_source.txt", "temp/transfer_test/copy_into" )
+assert os.read_file( "temp/transfer_test/copy_into/copy_source.txt" ) == "copy me"
+
+// copy folders, optionally recursively
+assert os.mkdir( "temp/transfer_test/copy_tree" )
+assert os.mkdir( "temp/transfer_test/copy_tree/sub" )
+field = os.open( "temp/transfer_test/copy_tree/top.txt" )
+os.write( field, "top" )
+os.close( field )
+field = os.open( "temp/transfer_test/copy_tree/sub/nested.txt" )
+os.write( field, "nested" )
+os.close( field )
+
+assert os.copy( "temp/transfer_test/copy_tree", "temp/transfer_test/copy_tree_flat" )
+assert os.read_file( "temp/transfer_test/copy_tree_flat/top.txt" ) == "top"
+assert os.exists( "temp/transfer_test/copy_tree_flat/sub" ) == false
+
+assert os.copy( "temp/transfer_test/copy_tree", "temp/transfer_test/copy_tree_full", true )
+assert os.read_file( "temp/transfer_test/copy_tree_full/top.txt" ) == "top"
+assert os.read_file( "temp/transfer_test/copy_tree_full/sub/nested.txt" ) == "nested"
+assert os.copy( "temp/transfer_test/copy_tree", "temp/transfer_test/copy_tree/inside", true ) == false
+
+// move files and folders
+field = os.open( "temp/transfer_test/move_source.txt" )
+os.write( field, "move me" )
+os.close( field )
+assert os.move( "temp/transfer_test/move_source.txt", "temp/transfer_test/move_destination.txt" )
+assert os.exists( "temp/transfer_test/move_source.txt" ) == false
+assert os.read_file( "temp/transfer_test/move_destination.txt" ) == "move me"
+
+assert os.mkdir( "temp/transfer_test/move_into" )
+field = os.open( "temp/transfer_test/move_into_source.txt" )
+os.write( field, "move into" )
+os.close( field )
+assert os.move( "temp/transfer_test/move_into_source.txt", "temp/transfer_test/move_into" )
+assert os.exists( "temp/transfer_test/move_into_source.txt" ) == false
+assert os.read_file( "temp/transfer_test/move_into/move_into_source.txt" ) == "move into"
+
+assert os.mkdir( "temp/transfer_test/move_flat" )
+assert os.mkdir( "temp/transfer_test/move_flat/leftover" )
+field = os.open( "temp/transfer_test/move_flat/top.txt" )
+os.write( field, "flat" )
+os.close( field )
+field = os.open( "temp/transfer_test/move_flat/leftover/keep.txt" )
+os.write( field, "keep" )
+os.close( field )
+assert os.move( "temp/transfer_test/move_flat", "temp/transfer_test/move_flat_destination" )
+assert os.exists( "temp/transfer_test/move_flat/top.txt" ) == false
+assert os.exists( "temp/transfer_test/move_flat/leftover/keep.txt" )
+assert os.read_file( "temp/transfer_test/move_flat_destination/top.txt" ) == "flat"
+assert os.exists( "temp/transfer_test/move_flat_destination/leftover" ) == false
+
+assert os.mkdir( "temp/transfer_test/move_tree" )
+assert os.mkdir( "temp/transfer_test/move_tree/sub" )
+field = os.open( "temp/transfer_test/move_tree/top.txt" )
+os.write( field, "top" )
+os.close( field )
+field = os.open( "temp/transfer_test/move_tree/sub/nested.txt" )
+os.write( field, "nested" )
+os.close( field )
+assert os.move( "temp/transfer_test/move_tree", "temp/transfer_test/move_tree_destination", true )
+assert os.exists( "temp/transfer_test/move_tree" ) == false
+assert os.read_file( "temp/transfer_test/move_tree_destination/top.txt" ) == "top"
+assert os.read_file( "temp/transfer_test/move_tree_destination/sub/nested.txt" ) == "nested"
+
+// archive copies recursively, optionally uses newest files and prunes extras
+assert os.mkdir( "temp/transfer_test/archive_source" )
+assert os.mkdir( "temp/transfer_test/archive_source/sub" )
+field = os.open( "temp/transfer_test/archive_source/a.txt" )
+os.write( field, "source a" )
+os.close( field )
+field = os.open( "temp/transfer_test/archive_source/sub/b.txt" )
+os.write( field, "source b" )
+os.close( field )
+
+assert os.mkdir( "temp/transfer_test/archive_destination" )
+assert os.mkdir( "temp/transfer_test/archive_destination/sub" )
+assert os.mkdir( "temp/transfer_test/archive_destination/extra_folder" )
+field = os.open( "temp/transfer_test/archive_destination/a.txt" )
+os.write( field, "old a" )
+os.close( field )
+field = os.open( "temp/transfer_test/archive_destination/sub/b.txt" )
+os.write( field, "old b" )
+os.close( field )
+field = os.open( "temp/transfer_test/archive_destination/extra_folder/old.txt" )
+os.write( field, "old extra" )
+os.close( field )
+field = os.open( "temp/transfer_test/archive_destination/sub/extra.txt" )
+os.write( field, "old extra" )
+os.close( field )
+
+assert os.archive( "temp/transfer_test/archive_source", "temp/transfer_test/archive_destination" )
+assert os.read_file( "temp/transfer_test/archive_destination/a.txt" ) == "source a"
+assert os.read_file( "temp/transfer_test/archive_destination/sub/b.txt" ) == "source b"
+assert os.exists( "temp/transfer_test/archive_destination/extra_folder/old.txt" )
+assert os.exists( "temp/transfer_test/archive_destination/sub/extra.txt" )
+assert os.read_file( "temp/transfer_test/archive_source/a.txt" ) == "source a"
+
+assert os.archive( "temp/transfer_test/archive_source", "temp/transfer_test/archive_destination", false, true )
+assert os.exists( "temp/transfer_test/archive_destination/extra_folder" ) == false
+assert os.exists( "temp/transfer_test/archive_destination/sub/extra.txt" ) == false
+assert os.read_file( "temp/transfer_test/archive_destination/a.txt" ) == "source a"
+assert os.read_file( "temp/transfer_test/archive_destination/sub/b.txt" ) == "source b"
+
+// newest option keeps newer destination files and overwrites older ones
+assert os.mkdir( "temp/transfer_test/newest_source" )
+assert os.mkdir( "temp/transfer_test/newest_destination" )
+field = os.open( "temp/transfer_test/newest_source/file.txt" )
+os.write( field, "from source" )
+os.close( field )
+sleep 0.05
+field = os.open( "temp/transfer_test/newest_destination/file.txt" )
+os.write( field, "newer destination" )
+os.close( field )
+assert os.archive( "temp/transfer_test/newest_source", "temp/transfer_test/newest_destination", true )
+assert os.read_file( "temp/transfer_test/newest_destination/file.txt" ) == "newer destination"
+
+assert os.mkdir( "temp/transfer_test/newest_source2" )
+assert os.mkdir( "temp/transfer_test/newest_destination2" )
+field = os.open( "temp/transfer_test/newest_destination2/file.txt" )
+os.write( field, "older destination" )
+os.close( field )
+sleep 0.05
+field = os.open( "temp/transfer_test/newest_source2/file.txt" )
+os.write( field, "newer source" )
+os.close( field )
+assert os.archive( "temp/transfer_test/newest_source2", "temp/transfer_test/newest_destination2", true )
+assert os.read_file( "temp/transfer_test/newest_destination2/file.txt" ) == "newer source"
+
+os.rm( transferRoot )
+
 // time and date tests
 assert os.get_time( "literal" ) == "literal"
 assert os.get_date( "literal" ) == "literal"

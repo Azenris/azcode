@@ -310,6 +310,18 @@ import args
   containing their contents. Each folder array exposes its name through
   `.name` (as do `DirectoryEntry` values), and nested folders are arrays
   within it.
+  `copy( from, to, recursive )` copies a file or folder; `recursive` defaults
+  to `false` and, for folders, only copies the files directly inside the
+  folder. `move( from, to, recursive )` has the same signature and deletes the
+  source after the copy is verified. `archive( from, to, newest, prune )`
+  always copies folders recursively (and also accepts a single file). For
+  `archive`, `newest` defaults to `false`, which always takes files from the
+  source; when `true`, a source file is only copied if it is newer than the
+  destination (or the destination is missing). `prune` defaults to `false`;
+  when `true`, destination files and folders that do not exist in the source
+  are deleted. All copied, moved, and archived files are verified with
+  SHA-256 after transfer, and these functions return `true` on success or
+  `false` on failure.
 - `net` provides socket operations such as `init`, `quit`, `sockopen`,
   `sockvalid`, `sockclose`, `socktimeout`, `sockname`, `bind`, `listen`,
   `connect`, `send`, and `recv`.

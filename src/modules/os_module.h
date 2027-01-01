@@ -23,3 +23,6 @@ Value BuiltInNode_Struct_OS_GetTimer( Interpreter *interpreter, Value &self, Nod
 Value BuiltInNode_Struct_OS_List( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_EntryType( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_Structure( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_OS_Copy( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_OS_Move( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_OS_Archive( Interpreter *interpreter, Value &self, Node *args );

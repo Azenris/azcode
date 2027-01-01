@@ -957,6 +957,106 @@ namespace hash_digest
 		return available;
 	}
 
+	Sha256Stream::Sha256Stream()
+	{
+		state[ 0 ] = 0x6a09e667;
+		state[ 1 ] = 0xbb67ae85;
+		state[ 2 ] = 0x3c6ef372;
+		state[ 3 ] = 0xa54ff53a;
+		state[ 4 ] = 0x510e527f;
+		state[ 5 ] = 0x9b05688c;
+		state[ 6 ] = 0x1f83d9ab;
+		state[ 7 ] = 0x5be0cd19;
+		useHardware = sha_extensions_available();
+	}
+
+	void Sha256Stream::update( const u8 *data, u64 size )
+	{
+		totalSize += size;
+
+		if ( buffered > 0 )
+		{
+			u64 take = 64 - buffered;
+			if ( take > size )
+				take = size;
+			if ( take > 0 )
+			{
+				std::memcpy( buffer + buffered, data, static_cast<std::size_t>( take ) );
+				buffered += take;
+				data += take;
+				size -= take;
+			}
+			if ( buffered == 64 )
+			{
+#if HASH_DIGEST_X86
+				if ( useHardware )
+					sha256_compress_blocks_hw( state, buffer, 1 );
+				else
+#endif
+					sha256_compress_block_sw( state, buffer );
+				buffered = 0;
+			}
+		}
+
+		if ( size >= 64 )
+		{
+			const u64 blockCount = size / 64;
+#if HASH_DIGEST_X86
+			if ( useHardware )
+			{
+				sha256_compress_blocks_hw( state, data, blockCount );
+			}
+			else
+#endif
+			{
+				for ( u64 block = 0; block < blockCount; ++block )
+					sha256_compress_block_sw( state, data + block * 64 );
+			}
+			data += blockCount * 64;
+			size -= blockCount * 64;
+		}
+
+		if ( size > 0 )
+		{
+			std::memcpy( buffer, data, static_cast<std::size_t>( size ) );
+			buffered = size;
+		}
+	}
+
+	Digest32 Sha256Stream::finish()
+	{
+		u32 finalState[ 8 ];
+		std::memcpy( finalState, state, sizeof( finalState ) );
+
+		u8 finalBlocks[ 128 ];
+		std::memset( finalBlocks, 0, sizeof( finalBlocks ) );
+		if ( buffered > 0 )
+			std::memcpy( finalBlocks, buffer, static_cast<std::size_t>( buffered ) );
+
+		finalBlocks[ buffered ] = 0x80;
+		const u64 finalSize = buffered + 1;
+		const u64 paddedSize = ( finalSize + 8 + 63 ) & ~static_cast<u64>( 63 );
+		std::memset( finalBlocks + finalSize, 0, static_cast<std::size_t>( paddedSize - finalSize ) );
+		store_be64( finalBlocks + paddedSize - 8, totalSize << 3 );
+
+#if HASH_DIGEST_X86
+		if ( useHardware )
+		{
+			sha256_compress_blocks_hw( finalState, finalBlocks, paddedSize / 64 );
+		}
+		else
+#endif
+		{
+			for ( u64 block = 0; block < paddedSize / 64; ++block )
+				sha256_compress_block_sw( finalState, finalBlocks + block * 64 );
+		}
+
+		Digest32 digest;
+		for ( i32 i = 0; i < 8; ++i )
+			store_be32( digest.data() + i * 4, finalState[ i ] );
+		return digest;
+	}
+
 	Digest20 sha1( const u8 *data, u64 size )
 	{
 		u32 state[ 5 ] =

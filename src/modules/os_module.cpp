@@ -3,9 +3,13 @@
 #include <chrono>
 #include <ctime>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <string_view>
+#include <unordered_set>
+#include <vector>
 
+#include "hash_digest.h"
 #include "os_module.h"
 #include "interpreter.h"
 
@@ -517,4 +521,544 @@ Value BuiltInNode_Struct_OS_Structure( Interpreter *interpreter, Value &self, No
 		return Value( ValueType::Arr );
 
 	return os_build_structure( std::filesystem::path( path ).lexically_normal() );
+}
+
+namespace
+{
+	constexpr std::size_t OS_TRANSFER_CHUNK_SIZE = 64 * 1024;
+
+	[[nodiscard]] bool os_fs_paths_same( const std::filesystem::path &lhs, const std::filesystem::path &rhs )
+	{
+		std::error_code error;
+		if ( std::filesystem::exists( lhs, error ) && !error &&
+			std::filesystem::exists( rhs, error ) && !error )
+		{
+			const bool equivalent = std::filesystem::equivalent( lhs, rhs, error );
+			if ( !error )
+				return equivalent;
+		}
+
+		std::error_code canonicalError;
+		const std::filesystem::path canonicalLhs = std::filesystem::weakly_canonical( lhs, canonicalError );
+		if ( canonicalError )
+			return lhs.lexically_normal() == rhs.lexically_normal();
+		const std::filesystem::path canonicalRhs = std::filesystem::weakly_canonical( rhs, canonicalError );
+		if ( canonicalError )
+			return lhs.lexically_normal() == rhs.lexically_normal();
+		return canonicalLhs == canonicalRhs;
+	}
+
+	[[nodiscard]] bool os_fs_path_is_within( const std::filesystem::path &candidate, const std::filesystem::path &parent )
+	{
+		if ( os_fs_paths_same( candidate, parent ) )
+			return false;
+
+		std::error_code error;
+		const std::filesystem::path canonicalCandidate = std::filesystem::weakly_canonical( candidate, error );
+		if ( error )
+			return false;
+		const std::filesystem::path canonicalParent = std::filesystem::weakly_canonical( parent, error );
+		if ( error )
+			return false;
+
+		const std::filesystem::path relative = canonicalCandidate.lexically_relative( canonicalParent );
+		if ( relative.empty() || relative.is_absolute() )
+			return false;
+		return *relative.begin() != std::filesystem::path( ".." );
+	}
+
+	[[nodiscard]] bool os_fs_hash_file( const std::filesystem::path &file, hash_digest::Digest32 &digest, u64 &size )
+	{
+		std::ifstream input( file, std::ios::binary );
+		if ( !input.is_open() )
+			return false;
+
+		hash_digest::Sha256Stream hasher;
+		char buffer[ OS_TRANSFER_CHUNK_SIZE ];
+		u64 total = 0;
+
+		while ( input )
+		{
+			input.read( buffer, static_cast<std::streamsize>( sizeof( buffer ) ) );
+			const std::streamsize count = input.gcount();
+			if ( count > 0 )
+			{
+				hasher.update( reinterpret_cast<const u8 *>( buffer ), static_cast<u64>( count ) );
+				total += static_cast<u64>( count );
+			}
+			else if ( input.fail() && !input.eof() )
+			{
+				return false;
+			}
+		}
+
+		if ( input.bad() )
+			return false;
+
+		digest = hasher.finish();
+		size = total;
+		return true;
+	}
+
+	[[nodiscard]] bool os_fs_copy_file_verified( const std::filesystem::path &from, const std::filesystem::path &to )
+	{
+		if ( os_fs_paths_same( from, to ) )
+			return true;
+
+		std::error_code error;
+		if ( !std::filesystem::is_regular_file( from, error ) || error )
+			return false;
+
+		if ( std::filesystem::is_directory( to, error ) && !error )
+			return false;
+
+		const std::filesystem::path parent = to.parent_path();
+		if ( !parent.empty() )
+		{
+			std::filesystem::create_directories( parent, error );
+			if ( error )
+				return false;
+		}
+
+		std::ifstream source( from, std::ios::binary );
+		if ( !source.is_open() )
+			return false;
+
+		std::ofstream destination( to, std::ios::binary | std::ios::trunc );
+		if ( !destination.is_open() )
+			return false;
+
+		hash_digest::Sha256Stream sourceHasher;
+		u64 sourceSize = 0;
+		char buffer[ OS_TRANSFER_CHUNK_SIZE ];
+		bool transferFailed = false;
+
+		while ( source )
+		{
+			source.read( buffer, static_cast<std::streamsize>( sizeof( buffer ) ) );
+			const std::streamsize count = source.gcount();
+			if ( count > 0 )
+			{
+				sourceHasher.update( reinterpret_cast<const u8 *>( buffer ), static_cast<u64>( count ) );
+				sourceSize += static_cast<u64>( count );
+				destination.write( buffer, count );
+				if ( !destination )
+				{
+					transferFailed = true;
+					break;
+				}
+			}
+			else if ( source.fail() && !source.eof() )
+			{
+				transferFailed = true;
+				break;
+			}
+		}
+
+		if ( source.bad() )
+			transferFailed = true;
+
+		destination.flush();
+		const bool writeOk = !destination.fail();
+		destination.close();
+
+		if ( transferFailed || !writeOk || destination.fail() )
+		{
+			std::error_code removeError;
+			std::filesystem::remove( to, removeError );
+			return false;
+		}
+
+		const hash_digest::Digest32 sourceDigest = sourceHasher.finish();
+		hash_digest::Digest32 destinationDigest;
+		u64 destinationSize = 0;
+		if ( !os_fs_hash_file( to, destinationDigest, destinationSize ) ||
+			destinationSize != sourceSize ||
+			destinationDigest != sourceDigest )
+		{
+			std::error_code removeError;
+			std::filesystem::remove( to, removeError );
+			return false;
+		}
+
+		std::error_code timeError;
+		const auto modified = std::filesystem::last_write_time( from, timeError );
+		if ( !timeError )
+			std::filesystem::last_write_time( to, modified, timeError );
+
+		return true;
+	}
+
+	[[nodiscard]] std::filesystem::path os_fs_file_destination( const std::filesystem::path &from, const std::filesystem::path &to )
+	{
+		std::error_code error;
+		if ( std::filesystem::is_directory( to, error ) && !error )
+			return to / from.filename();
+		return to;
+	}
+
+	[[nodiscard]] bool os_fs_copy_directory_verified( const std::filesystem::path &from, const std::filesystem::path &to, bool recursive )
+	{
+		if ( os_fs_paths_same( from, to ) )
+			return true;
+		if ( os_fs_path_is_within( to, from ) )
+			return false;
+
+		std::error_code error;
+		if ( !std::filesystem::is_directory( from, error ) || error )
+			return false;
+
+		std::filesystem::create_directories( to, error );
+		if ( error )
+			return false;
+		if ( !std::filesystem::is_directory( to, error ) || error )
+			return false;
+
+		std::filesystem::directory_iterator iterator( from, std::filesystem::directory_options::skip_permission_denied, error );
+		if ( error )
+			return false;
+
+		for ( const std::filesystem::directory_entry &entry : iterator )
+		{
+			std::error_code entryError;
+			const std::filesystem::file_status entryStatus = entry.symlink_status( entryError );
+			if ( entryError )
+				return false;
+
+			if ( std::filesystem::is_directory( entryStatus ) )
+			{
+				if ( !recursive )
+					continue;
+				if ( !os_fs_copy_directory_verified( entry.path(), to / entry.path().filename(), true ) )
+					return false;
+				continue;
+			}
+
+			const bool isFile = std::filesystem::is_regular_file( entryStatus );
+			if ( isFile )
+			{
+				const std::filesystem::path destination = to / entry.path().filename();
+				std::error_code destError;
+				if ( std::filesystem::is_directory( destination, destError ) && !destError )
+				{
+					std::filesystem::remove_all( destination, destError );
+					if ( destError )
+						return false;
+				}
+				if ( !os_fs_copy_file_verified( entry.path(), destination ) )
+					return false;
+			}
+		}
+
+		return true;
+	}
+
+	[[nodiscard]] bool os_fs_move_directory_verified( const std::filesystem::path &from, const std::filesystem::path &to, bool recursive )
+	{
+		if ( os_fs_paths_same( from, to ) )
+			return true;
+		if ( os_fs_path_is_within( to, from ) )
+			return false;
+
+		if ( !os_fs_copy_directory_verified( from, to, recursive ) )
+			return false;
+
+		std::error_code error;
+		if ( recursive )
+		{
+			std::filesystem::remove_all( from, error );
+			return !error;
+		}
+
+		std::filesystem::directory_iterator iterator( from, std::filesystem::directory_options::skip_permission_denied, error );
+		if ( error )
+			return false;
+
+		std::vector<std::filesystem::path> movedFiles;
+		for ( const std::filesystem::directory_entry &entry : iterator )
+		{
+			std::error_code entryError;
+			const std::filesystem::file_status entryStatus = entry.symlink_status( entryError );
+			if ( !entryError && std::filesystem::is_regular_file( entryStatus ) )
+				movedFiles.push_back( entry.path() );
+		}
+
+		for ( const std::filesystem::path &file : movedFiles )
+		{
+			std::filesystem::remove( file, error );
+			if ( error )
+				return false;
+		}
+
+		std::error_code emptyError;
+		if ( std::filesystem::is_empty( from, emptyError ) && !emptyError )
+			std::filesystem::remove( from, error );
+		return !error;
+	}
+
+	[[nodiscard]] bool os_fs_should_archive_file( const std::filesystem::path &from, const std::filesystem::path &to, bool newest )
+	{
+		if ( !newest )
+			return true;
+
+		std::error_code error;
+		if ( !std::filesystem::exists( to, error ) || error )
+			return true;
+		if ( !std::filesystem::is_regular_file( to, error ) || error )
+			return true;
+
+		const auto sourceTime = std::filesystem::last_write_time( from, error );
+		if ( error )
+			return true;
+		const auto destinationTime = std::filesystem::last_write_time( to, error );
+		if ( error )
+			return true;
+
+		if ( sourceTime > destinationTime )
+			return true;
+		if ( sourceTime < destinationTime )
+			return false;
+
+		const auto sourceSize = std::filesystem::file_size( from, error );
+		if ( error )
+			return true;
+		const auto destinationSize = std::filesystem::file_size( to, error );
+		if ( error )
+			return true;
+		return sourceSize != destinationSize;
+	}
+
+	[[nodiscard]] bool os_fs_archive_directory( const std::filesystem::path &from, const std::filesystem::path &to, bool newest, bool prune )
+	{
+		if ( os_fs_paths_same( from, to ) )
+			return true;
+		if ( os_fs_path_is_within( to, from ) || os_fs_path_is_within( from, to ) )
+			return false;
+
+		std::error_code error;
+		if ( !std::filesystem::is_directory( from, error ) || error )
+			return false;
+
+		if ( std::filesystem::exists( to, error ) && !error )
+		{
+			if ( !std::filesystem::is_directory( to, error ) || error )
+			{
+				std::error_code removeError;
+				std::filesystem::remove_all( to, removeError );
+				if ( removeError )
+					return false;
+			}
+		}
+
+		std::filesystem::create_directories( to, error );
+		if ( error )
+			return false;
+
+		std::unordered_set<std::string> sourceNames;
+		std::filesystem::directory_iterator sourceIterator( from, std::filesystem::directory_options::skip_permission_denied, error );
+		if ( error )
+			return false;
+
+		for ( const std::filesystem::directory_entry &entry : sourceIterator )
+		{
+			std::error_code entryError;
+			const std::filesystem::file_status entryStatus = entry.symlink_status( entryError );
+			if ( entryError )
+				return false;
+
+			sourceNames.insert( entry.path().filename().string() );
+			const std::filesystem::path destination = to / entry.path().filename();
+
+			if ( std::filesystem::is_directory( entryStatus ) )
+			{
+				std::error_code destError;
+				if ( std::filesystem::exists( destination, destError ) && !destError &&
+					!std::filesystem::is_directory( destination, destError ) && !destError )
+				{
+					std::error_code removeError;
+					std::filesystem::remove_all( destination, removeError );
+					if ( removeError )
+						return false;
+				}
+				if ( !os_fs_archive_directory( entry.path(), destination, newest, prune ) )
+					return false;
+				continue;
+			}
+
+			if ( std::filesystem::is_regular_file( entryStatus ) )
+			{
+				std::error_code destError;
+				if ( std::filesystem::is_directory( destination, destError ) && !destError )
+				{
+					std::filesystem::remove_all( destination, destError );
+					if ( destError )
+						return false;
+				}
+				if ( os_fs_should_archive_file( entry.path(), destination, newest ) )
+				{
+					if ( !os_fs_copy_file_verified( entry.path(), destination ) )
+						return false;
+				}
+				continue;
+			}
+		}
+
+		if ( prune )
+		{
+			std::vector<std::filesystem::path> removals;
+			std::filesystem::directory_iterator destinationIterator( to, std::filesystem::directory_options::skip_permission_denied, error );
+			if ( error )
+				return false;
+
+			for ( const std::filesystem::directory_entry &entry : destinationIterator )
+			{
+				if ( sourceNames.find( entry.path().filename().string() ) == sourceNames.end() )
+					removals.push_back( entry.path() );
+			}
+
+			for ( const std::filesystem::path &removal : removals )
+			{
+				std::error_code removeError;
+				std::filesystem::remove_all( removal, removeError );
+				if ( removeError )
+					return false;
+			}
+		}
+
+		return true;
+	}
+}
+
+Value BuiltInNode_Struct_OS_Copy( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	if ( args->children.size() < 2 || args->children.size() > 3 )
+		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "copy received incorrect arguments. Got {} expected 2 or 3.", args->children.size() );
+
+	Arg arg = &args->children[ 0 ];
+	Node *fromNode = arg.next();
+	Node *toNode = arg.next();
+	const std::string fromString = interpreter->run( fromNode ).get_as_string( interpreter, fromNode );
+	const std::string toString = interpreter->run( toNode ).get_as_string( interpreter, toNode );
+
+	bool recursive = false;
+	if ( args->children.size() == 3 )
+	{
+		Node *recursiveNode = arg.next();
+		recursive = interpreter->run( recursiveNode ).get_as_bool( interpreter, recursiveNode );
+	}
+
+	if ( fromString.empty() || toString.empty() )
+		return false;
+
+	const std::filesystem::path from( fromString );
+	const std::filesystem::path to( toString );
+	std::error_code error;
+	if ( !std::filesystem::exists( from, error ) || error )
+		return false;
+
+	const bool isDirectory = std::filesystem::is_directory( from, error );
+	if ( error )
+		return false;
+
+	if ( isDirectory )
+		return os_fs_copy_directory_verified( from, to, recursive );
+	return os_fs_copy_file_verified( from, os_fs_file_destination( from, to ) );
+}
+
+Value BuiltInNode_Struct_OS_Move( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	if ( args->children.size() < 2 || args->children.size() > 3 )
+		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "move received incorrect arguments. Got {} expected 2 or 3.", args->children.size() );
+
+	Arg arg = &args->children[ 0 ];
+	Node *fromNode = arg.next();
+	Node *toNode = arg.next();
+	const std::string fromString = interpreter->run( fromNode ).get_as_string( interpreter, fromNode );
+	const std::string toString = interpreter->run( toNode ).get_as_string( interpreter, toNode );
+
+	bool recursive = false;
+	if ( args->children.size() == 3 )
+	{
+		Node *recursiveNode = arg.next();
+		recursive = interpreter->run( recursiveNode ).get_as_bool( interpreter, recursiveNode );
+	}
+
+	if ( fromString.empty() || toString.empty() )
+		return false;
+
+	const std::filesystem::path from( fromString );
+	const std::filesystem::path to( toString );
+	std::error_code error;
+	if ( !std::filesystem::exists( from, error ) || error )
+		return false;
+
+	const bool isDirectory = std::filesystem::is_directory( from, error );
+	if ( error )
+		return false;
+
+	if ( isDirectory )
+		return os_fs_move_directory_verified( from, to, recursive );
+
+	const std::filesystem::path destination = os_fs_file_destination( from, to );
+	if ( os_fs_paths_same( from, destination ) )
+		return true;
+	if ( !os_fs_copy_file_verified( from, destination ) )
+		return false;
+
+	std::filesystem::remove( from, error );
+	return !error;
+}
+
+Value BuiltInNode_Struct_OS_Archive( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	if ( args->children.size() < 2 || args->children.size() > 4 )
+		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "archive received incorrect arguments. Got {} expected 2 to 4.", args->children.size() );
+
+	Arg arg = &args->children[ 0 ];
+	Node *fromNode = arg.next();
+	Node *toNode = arg.next();
+	const std::string fromString = interpreter->run( fromNode ).get_as_string( interpreter, fromNode );
+	const std::string toString = interpreter->run( toNode ).get_as_string( interpreter, toNode );
+
+	bool newest = false;
+	if ( args->children.size() >= 3 )
+	{
+		Node *newestNode = arg.next();
+		newest = interpreter->run( newestNode ).get_as_bool( interpreter, newestNode );
+	}
+
+	bool prune = false;
+	if ( args->children.size() == 4 )
+	{
+		Node *pruneNode = arg.next();
+		prune = interpreter->run( pruneNode ).get_as_bool( interpreter, pruneNode );
+	}
+
+	if ( fromString.empty() || toString.empty() )
+		return false;
+
+	const std::filesystem::path from( fromString );
+	const std::filesystem::path to( toString );
+	std::error_code error;
+	if ( !std::filesystem::exists( from, error ) || error )
+		return false;
+
+	const bool isDirectory = std::filesystem::is_directory( from, error );
+	if ( error )
+		return false;
+
+	if ( isDirectory )
+		return os_fs_archive_directory( from, to, newest, prune );
+
+	const bool isFile = std::filesystem::is_regular_file( from, error );
+	if ( error || !isFile )
+		return false;
+
+	const std::filesystem::path destination = os_fs_file_destination( from, to );
+	if ( !os_fs_should_archive_file( from, destination, newest ) )
+		return true;
+	return os_fs_copy_file_verified( from, destination );
 }
