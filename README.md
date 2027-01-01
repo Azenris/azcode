@@ -150,9 +150,20 @@ To clean build output, use `clean.sh` or `clean.bat`.
   ```azc
   enum MY_ENUM = 5
   assert MY_ENUM + 1 == 6
+
+  enum Status
+  {
+      ok,
+      bad = 5,
+      unknown,
+  }
+  assert Status.ok == 0
+  assert Status.bad == 5
+  assert Status.unknown == 6
   ```
   Enum values must be constant numeric expressions and can reference
-  previously declared enums.
+  previously declared enums. Grouped enum members start at `0` and
+  auto-increment from the previous member unless explicitly assigned.
 - Arrays use `[ ... ]` and indexing:
   ```azc
   values = [ 1, 2, 3 ]

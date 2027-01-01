@@ -136,6 +136,10 @@
           "match": "\\b(?:if|else|for|while|break|continue|return|exit|sleep)\\b"
         },
         {
+          "name": "keyword.other.enum.azcode",
+          "match": "\\benum\\b"
+        },
+        {
           "name": "support.function.builtin.azcode",
           "match": "\\b(?:print|println|assert)\\b"
         }

@@ -28,3 +28,27 @@ localEnumTest := () {
 	return LOCAL_ENUM
 }
 assert localEnumTest() == 9
+
+enum Test =
+{
+	ok,
+	bad,
+	unknown,
+}
+
+assert Test.ok == 0
+assert Test.bad == 1
+assert Test.unknown == 2
+
+enum Test2
+{
+	ok = 7,
+	bad,
+	unknown = 1,
+	thinking,
+}
+
+assert Test2.ok == 7
+assert Test2.bad == 8
+assert Test2.unknown == 1
+assert Test2.thinking == 2
