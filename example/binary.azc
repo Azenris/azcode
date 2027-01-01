@@ -24,6 +24,8 @@ file = os.open( rawPath )
 assert base64.encode( file ) == "AAoN/w=="
 assert hash.crc32( file ) == hash.crc32( rawBytes )
 assert hash.crc32( file, 2 ) == hash.crc32( rawBytes, 2 )
+assert hash.sha256( file ) == hash.sha256( rawBytes )
+assert hash.sha256( file, 2 ) == hash.sha256( rawBytes, 2 )
 assert os.read( file, 100 ) == rawBytes
 os.close( file )
 os.rm( rawPath )

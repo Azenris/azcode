@@ -326,7 +326,12 @@ import args
   accepts a string, an array of byte values, a binary value, or an open file
   handle; `fnv_1a( a, b, c )` hashes three
   integer values to a 64-bit result; and `murmur( a, b )` hashes two integer
-  values to a 32-bit result.
+  values to a 32-bit result. `sha1( data )`, `sha224( data )`, `sha256( data )`,
+  `sha384( data )`, `sha512( data )`, and `ripemd160( data )` (each with an
+  optional `size` argument) accept the same string, array, binary, or file
+  handle inputs and return the digest as a lowercase hexadecimal string.
+  SHA-1 and SHA-256 use the CPU SHA extensions when available and fall back to
+  software otherwise.
 - `base64` provides base64 encoding and decoding: `encode( data )` (or
   `encode( data, size )`) encodes a string, array of byte values, binary value,
   or open file handle to a base64 string; `decode( data )` (or

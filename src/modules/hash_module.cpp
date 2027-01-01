@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 
+#include "hash_digest.h"
 #include "hash_module.h"
 #include "interpreter.h"
 
@@ -74,6 +75,45 @@ namespace
 		Value value = interpreter->run( arg );
 		return value.deref();
 	}
+
+	template <typename Digest>
+	Value hash_digest_builtin( Interpreter *interpreter, Node *args, const char *name, Digest ( *digest )( const u8 *, u64 ) )
+	{
+		if ( args->children.empty() || args->children.size() > 2 )
+			interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "{} received incorrect arguments. Got {} expected 1 or 2.", name, args->children.size() );
+
+		Arg arg = &args->children[ 0 ];
+		Node *dataNode = arg.next();
+		std::vector<u8> data;
+
+		if ( !value_read_bytes( interpreter, dataNode, data ) )
+			interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "{} expects a string, an array of byte values, binary data, or a file.", name );
+
+		u64 size = data.size();
+
+		if ( args->children.size() == 2 )
+		{
+			Node *sizeNode = arg;
+			Value sizeValue = hash_arg_value( interpreter, sizeNode );
+			i64 requestedSize = sizeValue.get_as_i64( interpreter, sizeNode );
+			size = requestedSize > 0 ? static_cast<u64>( requestedSize ) : 0;
+			if ( size > data.size() )
+				size = data.size();
+		}
+
+		Digest digestBytes = digest( data.data(), size );
+		constexpr const char hex[] = "0123456789abcdef";
+		std::string hexString;
+		hexString.reserve( digestBytes.size() * 2 );
+
+		for ( u8 byte : digestBytes )
+		{
+			hexString.push_back( hex[ ( byte >> 4 ) & 0xF ] );
+			hexString.push_back( hex[ byte & 0xF ] );
+		}
+
+		return Value( hexString );
+	}
 }
 
 Value BuiltInNode_Struct_HASH_CRC32( Interpreter *interpreter, Value &self, Node *args )
@@ -133,4 +173,40 @@ Value BuiltInNode_Struct_HASH_Murmur( Interpreter *interpreter, Value &self, Nod
 	u64 a = static_cast<u64>( aValue.get_as_i64( interpreter, aNode ) );
 	u64 b = static_cast<u64>( bValue.get_as_i64( interpreter, bNode ) );
 	return static_cast<i64>( hash_murmur( a, b ) );
+}
+
+Value BuiltInNode_Struct_HASH_SHA1( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	return hash_digest_builtin( interpreter, args, "sha1", hash_digest::sha1 );
+}
+
+Value BuiltInNode_Struct_HASH_SHA224( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	return hash_digest_builtin( interpreter, args, "sha224", hash_digest::sha224 );
+}
+
+Value BuiltInNode_Struct_HASH_SHA256( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	return hash_digest_builtin( interpreter, args, "sha256", hash_digest::sha256 );
+}
+
+Value BuiltInNode_Struct_HASH_SHA384( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	return hash_digest_builtin( interpreter, args, "sha384", hash_digest::sha384 );
+}
+
+Value BuiltInNode_Struct_HASH_SHA512( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	return hash_digest_builtin( interpreter, args, "sha512", hash_digest::sha512 );
+}
+
+Value BuiltInNode_Struct_HASH_RIPEMD160( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	return hash_digest_builtin( interpreter, args, "ripemd160", hash_digest::ripemd160 );
 }

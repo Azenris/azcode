@@ -310,6 +310,12 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "crc32"_k ] = Value( BuiltinFunctionID::HashCrc32 );
 		lwo.map[ "fnv_1a"_k ] = Value( BuiltinFunctionID::HashFnv1a );
 		lwo.map[ "murmur"_k ] = Value( BuiltinFunctionID::HashMurmur );
+		lwo.map[ "sha1"_k ] = Value( BuiltinFunctionID::HashSha1 );
+		lwo.map[ "sha224"_k ] = Value( BuiltinFunctionID::HashSha224 );
+		lwo.map[ "sha256"_k ] = Value( BuiltinFunctionID::HashSha256 );
+		lwo.map[ "sha384"_k ] = Value( BuiltinFunctionID::HashSha384 );
+		lwo.map[ "sha512"_k ] = Value( BuiltinFunctionID::HashSha512 );
+		lwo.map[ "ripemd160"_k ] = Value( BuiltinFunctionID::HashRipemd160 );
 		target = lwo;
 	};
 
