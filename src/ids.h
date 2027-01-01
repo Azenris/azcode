@@ -128,6 +128,7 @@ enum class BuiltinFunctionID
 	OSWriteLine,
 	OSGetTime,
 	OSGetDate,
+	OSGetTimer,
 	OSList,
 	OSEntryType,
 	OSStructure,
@@ -235,6 +236,14 @@ enum class BuiltinFunctionID
 	EaseOutBounce,
 	EaseInOutBounce,
 	Ease,
+	AzcodeVersion,
+	AzcodePrintVersion,
+	AzcodeLicense,
+	AzcodePrintLicense,
+	AzcodeStarted,
+	AzcodePrintStarted,
+	AzcodeRuntime,
+	AzcodePrintRuntime,
 	Total,
 };
 

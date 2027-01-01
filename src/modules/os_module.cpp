@@ -1,5 +1,6 @@
 
 #include <algorithm>
+#include <chrono>
 #include <ctime>
 #include <filesystem>
 #include <string>
@@ -294,6 +295,14 @@ Value BuiltInNode_Struct_OS_GetDate( Interpreter *interpreter, Value &self, Node
 	Arg arg = &args->children[ 0 ];
 	std::string format = interpreter->run( arg ).get_as_string( interpreter, arg );
 	return os_format_datetime( os_local_time(), format, true );
+}
+
+Value BuiltInNode_Struct_OS_GetTimer( Interpreter *interpreter, Value &self, Node *args )
+{
+	(void)self;
+	interpreter->expect_arg( "get_timer", args, 0 );
+	const auto now = std::chrono::steady_clock::now().time_since_epoch();
+	return static_cast<i64>( std::chrono::duration_cast<std::chrono::milliseconds>( now ).count() );
 }
 
 static DirectoryEntryType os_directory_entry_type( std::filesystem::file_type type )

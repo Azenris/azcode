@@ -16,3 +16,14 @@ for ( value : args ) {
 
 // Some Builtin Enums
 println "INVALID_SOCKET = %0", INVALID_SOCKET
+
+// Elapsed timing
+import os
+
+start = os.get_timer()
+sleep 5 ms
+elapsed = os.get_timer() - start
+
+assert elapsed >= 0
+seconds = elapsed / 1000.0
+assert seconds >= 0

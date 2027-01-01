@@ -14,6 +14,7 @@
 #include "modules/random_module.h"
 #include "modules/ease_module.h"
 #include "modules/reflect_module.h"
+#include "modules/azcode_module.h"
 
 static Value BuiltInNode_Count( Interpreter *interpreter, Value &self, Node *args )
 {
@@ -114,6 +115,7 @@ const BuiltinFunction BUILTIN_FUNCTIONS[] =
 	{ .name = "os.write_line", .func = BuiltInNode_Struct_OS_WriteLine, .returnUse = ReturnUse::Optional },
 	{ .name = "os.get_time", .func = BuiltInNode_Struct_OS_GetTime, .returnUse = ReturnUse::MustUse },
 	{ .name = "os.get_date", .func = BuiltInNode_Struct_OS_GetDate, .returnUse = ReturnUse::MustUse },
+	{ .name = "os.get_timer", .func = BuiltInNode_Struct_OS_GetTimer, .returnUse = ReturnUse::MustUse },
 	{ .name = "os.list", .func = BuiltInNode_Struct_OS_List, .returnUse = ReturnUse::MustUse },
 	{ .name = "os.entry_type", .func = BuiltInNode_Struct_OS_EntryType, .returnUse = ReturnUse::MustUse },
 	{ .name = "os.structure", .func = BuiltInNode_Struct_OS_Structure, .returnUse = ReturnUse::MustUse },
@@ -221,6 +223,14 @@ const BuiltinFunction BUILTIN_FUNCTIONS[] =
 	{ .name = "ease.out_bounce", .func = BuiltInNode_Ease_OutBounce, .returnUse = ReturnUse::MustUse },
 	{ .name = "ease.in_out_bounce", .func = BuiltInNode_Ease_InOutBounce, .returnUse = ReturnUse::MustUse },
 	{ .name = "ease.ease", .func = BuiltInNode_Ease_Ease, .returnUse = ReturnUse::MustUse },
+	{ .name = "azcode.version", .func = BuiltInNode_Struct_AZCODE_Version, .returnUse = ReturnUse::MustUse },
+	{ .name = "azcode.print_version", .func = BuiltInNode_Struct_AZCODE_PrintVersion, .returnUse = ReturnUse::Optional },
+	{ .name = "azcode.license", .func = BuiltInNode_Struct_AZCODE_License, .returnUse = ReturnUse::MustUse },
+	{ .name = "azcode.print_license", .func = BuiltInNode_Struct_AZCODE_PrintLicense, .returnUse = ReturnUse::Optional },
+	{ .name = "azcode.started", .func = BuiltInNode_Struct_AZCODE_Started, .returnUse = ReturnUse::MustUse },
+	{ .name = "azcode.print_started", .func = BuiltInNode_Struct_AZCODE_PrintStarted, .returnUse = ReturnUse::Optional },
+	{ .name = "azcode.runtime", .func = BuiltInNode_Struct_AZCODE_Runtime, .returnUse = ReturnUse::MustUse },
+	{ .name = "azcode.print_runtime", .func = BuiltInNode_Struct_AZCODE_PrintRuntime, .returnUse = ReturnUse::Optional },
 };
 
 static_assert( ARRAY_LENGTH( BUILTIN_FUNCTIONS ) == static_cast<u64>( BuiltinFunctionID::Total ) );

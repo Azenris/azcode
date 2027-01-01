@@ -1,0 +1,21 @@
+
+import azcode
+
+version = azcode.version()
+assert version != ""
+
+started = azcode.started()
+assert started != ""
+assert azcode.started() == started
+
+runtime = azcode.runtime()
+assert runtime != ""
+
+licenseText = azcode.license()
+assert licenseText != ""
+
+// print_* variants write directly to stdout and do not need their result used.
+azcode.print_version()
+azcode.print_started()
+azcode.print_runtime()
+azcode.print_license()

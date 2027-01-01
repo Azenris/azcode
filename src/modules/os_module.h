@@ -19,6 +19,7 @@ Value BuiltInNode_Struct_OS_Write( Interpreter *interpreter, Value &self, Node *
 Value BuiltInNode_Struct_OS_WriteLine( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_GetTime( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_GetDate( Interpreter *interpreter, Value &self, Node *args );
+Value BuiltInNode_Struct_OS_GetTimer( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_List( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_EntryType( Interpreter *interpreter, Value &self, Node *args );
 Value BuiltInNode_Struct_OS_Structure( Interpreter *interpreter, Value &self, Node *args );

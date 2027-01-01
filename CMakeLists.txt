@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(azcode LANGUAGES CXX)
+project(azcode VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -37,6 +37,7 @@ endif()
 add_executable(azcode src/main.cpp)
 target_include_directories(azcode PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(azcode PRIVATE ZLIB::ZLIB)
+target_compile_definitions(azcode PRIVATE AZCODE_VERSION="${PROJECT_VERSION}")
 set_target_properties(azcode PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
@@ -65,7 +66,7 @@ else()
 endif()
 
 enable_testing()
-foreach(example IN ITEMS arithmetic arrays files functions imports looping objects printing misc net reflect scopes limits math hash base64 zlib random ease sleep)
+foreach(example IN ITEMS arithmetic arrays files functions imports looping objects printing misc net reflect scopes limits math hash base64 zlib random ease azcode sleep)
     add_test(
         NAME "example_${example}"
         COMMAND "$<TARGET_FILE:azcode>" "${CMAKE_CURRENT_SOURCE_DIR}/example/${example}.azc"

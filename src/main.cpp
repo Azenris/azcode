@@ -73,3 +73,4 @@ i32 main( i32 argc, char *argv[] )
 #include "modules/random_module.cpp"
 #include "modules/ease_module.cpp"
 #include "modules/reflect_module.cpp"
+#include "modules/azcode_module.cpp"

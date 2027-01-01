@@ -242,6 +242,7 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "write_line"_k ] = Value( BuiltinFunctionID::OSWriteLine );
 		lwo.map[ "get_time"_k ] = Value( BuiltinFunctionID::OSGetTime );
 		lwo.map[ "get_date"_k ] = Value( BuiltinFunctionID::OSGetDate );
+		lwo.map[ "get_timer"_k ] = Value( BuiltinFunctionID::OSGetTimer );
 		lwo.map[ "list"_k ] = Value( BuiltinFunctionID::OSList );
 		lwo.map[ "entry_type"_k ] = Value( BuiltinFunctionID::OSEntryType );
 		lwo.map[ "structure"_k ] = Value( BuiltinFunctionID::OSStructure );
@@ -407,6 +408,20 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		lwo.map[ "local_variables"_k ] = Value( BuiltinFunctionID::ReflectLocalVariables );
 		lwo.map[ "variable_type"_k ] = Value( BuiltinFunctionID::ReflectVariableType );
 		lwo.map[ "delete_global"_k ] = Value( BuiltinFunctionID::ReflectDeleteGlobal );
+		target = lwo;
+	};
+
+	builtInImports[ "azcode"_k ] = []( Value &target )
+	{
+		Value lwo( ValueType::Struct );
+		lwo.map[ "version"_k ] = Value( BuiltinFunctionID::AzcodeVersion );
+		lwo.map[ "print_version"_k ] = Value( BuiltinFunctionID::AzcodePrintVersion );
+		lwo.map[ "license"_k ] = Value( BuiltinFunctionID::AzcodeLicense );
+		lwo.map[ "print_license"_k ] = Value( BuiltinFunctionID::AzcodePrintLicense );
+		lwo.map[ "started"_k ] = Value( BuiltinFunctionID::AzcodeStarted );
+		lwo.map[ "print_started"_k ] = Value( BuiltinFunctionID::AzcodePrintStarted );
+		lwo.map[ "runtime"_k ] = Value( BuiltinFunctionID::AzcodeRuntime );
+		lwo.map[ "print_runtime"_k ] = Value( BuiltinFunctionID::AzcodePrintRuntime );
 		target = lwo;
 	};
 

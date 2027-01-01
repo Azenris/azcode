@@ -266,7 +266,9 @@ import args
 - `os` provides file and directory operations such as `open`, `close`,
   `exists`, `mkdir`, `rm`, `read`, `read_line`, `read_file`, `write`,
   `write_line`, and `file_size`, plus `get_time( format )` and
-  `get_date( format )`. Time formats support `HH`, `MM`, and `SS`
+  `get_date( format )`. `get_timer()` returns a monotonic millisecond counter
+  for measuring elapsed time (for example `elapsed = os.get_timer() - start`).
+  Time formats support `HH`, `MM`, and `SS`
   (for example `"HH:MM:SS"`); date formats support `YYYY`, `YY`, `MM`, and
   `DD` (for example `"YY-MM-DD"`). Other characters are copied as-is.
   `list( path, recursive, type )` returns an array of `DirectoryEntry` values for the
@@ -325,6 +327,12 @@ import args
   either a single normalized value, a percentage plus start/end values, or
   current/end frames plus start/end values. The `EASE_*` constants
   (`EASE_LINEAR` through `EASE_IN_OUT_BOUNCE`) select the curve for `ease.ease`.
+- `azcode` exposes interpreter information: `version()` returns the version
+  string; `print_version()` prints it; `license()` returns the first-party MIT
+  license followed by third-party licenses such as zlib and the random number
+  generator; `print_license()` prints it; `started()` returns the script start
+  date and time; `print_started()` prints it; `runtime()` returns the elapsed
+  run time as `days/hours/minutes/seconds`; and `print_runtime()` prints it.
 - `args` is an array of the program arguments.
 - `reflect` exposes runtime variable information:
   - `global_count()`, `local_count()` - number of variables in global/current scope.
