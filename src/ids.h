@@ -69,6 +69,7 @@ enum class KeywordID
 	Continue,
 	Exit,
 	Sleep,
+	Enum,
 };
 
 enum class NodeID

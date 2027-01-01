@@ -159,6 +159,31 @@ static i32 parser_scope_depth( Parser *parser )
 	return parser->scope.empty() ? 0 : static_cast<i32>( parser->scope.size() ) - 1;
 }
 
+static const Value *parser_find_enum( Parser *parser, const std::string &name )
+{
+	i32 scopeIdx = static_cast<i32>( parser->scope.size() ) - 1;
+
+	while ( scopeIdx >= 0 )
+	{
+		ParserScope &scope = parser->scope[ scopeIdx ];
+		auto iter = scope.enums.find( name );
+		if ( iter != scope.enums.end() )
+			return &iter->second;
+
+		if ( scope.functionBLock )
+		{
+			if ( scopeIdx == 0 )
+				return nullptr;
+			scopeIdx = 0;
+			continue;
+		}
+
+		--scopeIdx;
+	}
+
+	return nullptr;
+}
+
 static Node *new_node( Parser *parser, NodeID type, Token *token )
 {
 	Node *node = parser->nodeArena.create();
@@ -786,6 +811,32 @@ static Node *parser_parse_keyword( Parser *parser )
 
 	case KeywordID::Sleep:
 		return parser_parse_sleep( parser, token );
+
+	case KeywordID::Enum:
+		{
+			Token *nameToken = parser_consume( parser, TokenID::Identifier );
+			parser_ignore( parser, TokenID::NewLine );
+			parser_consume( parser, TokenID::Assign );
+			parser_ignore( parser, TokenID::NewLine );
+
+			Node *valueNode = parser_parse( parser );
+			fold_constants( parser, valueNode );
+
+			if ( !valueNode || valueNode->type != NodeID::Number )
+				parser_fatal( RESULT_CODE_UNEXPECTED_VALUE, "Enum \"{}\" requires a constant number value.", nameToken->value.valueString );
+
+			Value value = valueNode->value;
+			delete_node_tree( parser, valueNode );
+
+			parser->scope.back().enums[ nameToken->value.valueString ] = value;
+
+			// Enum declarations only exist at parse time; keep an empty block so
+			// statement lists can still contain a node.
+			Node *node = new_node( parser, NodeID::Block, token );
+			node->scope = -1;
+			node->value = static_cast<i32>( 0 );
+			return node;
+		}
 
 	default:
 		break;
@@ -1457,7 +1508,18 @@ static Node *parser_parse_primary( Parser *parser )
 	switch ( parser->token->id )
 	{
 	case TokenID::Keyword: return parser_parse_keyword( parser );
-	case TokenID::Identifier: return parser_parse_identifier( parser );
+	case TokenID::Identifier:
+		{
+			const Value *enumValue = parser_find_enum( parser, parser->token->value.valueString );
+			if ( enumValue )
+			{
+				Token *token = parser_consume( parser, TokenID::Identifier );
+				Node *node = new_node( parser, NodeID::Number, token );
+				node->value = *enumValue;
+				return node;
+			}
+			return parser_parse_identifier( parser );
+		}
 	case TokenID::StringLiteral: return parser_parse_stringliteral( parser );
 	case TokenID::Number: return parser_parse_number( parser );
 	case TokenID::Minus: return parser_parse_minus( parser );

@@ -14,6 +14,7 @@ struct ParserScope
 	Node *node;
 	bool functionBLock;
 	std::unordered_map<std::string, i32> variables;
+	std::unordered_map<std::string, Value> enums;
 };
 
 enum class IdentifierType

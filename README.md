@@ -146,6 +146,13 @@ To clean build output, use `clean.sh` or `clean.bat`.
   `==`, `!=`, `<`, `<=`, `>`, `>=`.
 - Compound assignments:
   `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`.
+- Enums are parse-time numeric constants declared with `enum`:
+  ```azc
+  enum MY_ENUM = 5
+  assert MY_ENUM + 1 == 6
+  ```
+  Enum values must be constant numeric expressions and can reference
+  previously declared enums.
 - Arrays use `[ ... ]` and indexing:
   ```azc
   values = [ 1, 2, 3 ]

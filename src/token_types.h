@@ -88,6 +88,11 @@ constexpr KeywordType Keywords[] =
 		.name = "Sleep",
 		.identifier = "sleep",
 	},
+	{
+		.id = KeywordID::Enum,
+		.name = "Enum",
+		.identifier = "enum",
+	},
 };
 
 struct TokenType

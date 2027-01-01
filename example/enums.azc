@@ -1,0 +1,30 @@
+enum MY_ENUM = 5
+
+assert MY_ENUM == 5
+assert MY_ENUM + 1 == 6
+assert 2 * MY_ENUM == 10
+
+enum NEGATIVE_ENUM = -7
+assert NEGATIVE_ENUM == -7
+assert NEGATIVE_ENUM + 10 == 3
+
+enum EXPRESSION_ENUM = MY_ENUM * 2 + 1
+assert EXPRESSION_ENUM == 11
+
+enum FLOAT_ENUM = 2.5
+assert FLOAT_ENUM * 2 == 5
+
+values = [ MY_ENUM, NEGATIVE_ENUM ]
+assert values[ 0 ] == 5
+assert values[ 1 ] == -7
+
+useEnum := () {
+	return MY_ENUM + NEGATIVE_ENUM
+}
+assert useEnum() == -2
+
+localEnumTest := () {
+	enum LOCAL_ENUM = 9
+	return LOCAL_ENUM
+}
+assert localEnumTest() == 9
