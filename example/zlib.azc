@@ -1,0 +1,52 @@
+
+import zlib
+
+// Basic round trips.
+text = "hello world"
+compressed = zlib.compress( text )
+assert compressed != text
+assert zlib.uncompress( compressed ) == text
+
+// Empty input compresses and decompresses cleanly.
+emptyCompressed = zlib.compress( "" )
+assert emptyCompressed != ""
+assert zlib.uncompress( emptyCompressed ) == ""
+
+// Longer repetitive data round trips.
+repeated = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+repeatedCompressed = zlib.compress( repeated )
+assert zlib.uncompress( repeatedCompressed ) == repeated
+assert repeatedCompressed != repeated
+
+// Byte arrays are accepted as source data.
+helloBytes = [ 104, 101, 108, 108, 111 ]
+helloCompressed = zlib.compress( "hello" )
+arrayCompressed = zlib.compress( helloBytes )
+assert arrayCompressed == helloCompressed
+assert zlib.uncompress( arrayCompressed ) == "hello"
+
+// Optional source lengths limit how many bytes are used.
+prefixCompressed = zlib.compress( "hello", 3 )
+helCompressed = zlib.compress( "hel" )
+assert prefixCompressed == helCompressed
+assert zlib.uncompress( prefixCompressed ) == "hel"
+assert zlib.uncompress( "", 0 ) == ""
+
+// Compressed size bound covers the input size.
+assert zlib.compress_bound( 0 ) >= 0
+assert zlib.compress_bound( 1 ) >= 1
+assert zlib.compress_bound( 100 ) >= 100
+assert zlib.compress_bound( 1000 ) >= 1000
+assert zlib.compress_bound( 100 ) <= zlib.compress_bound( 1000 )
+
+// Result constants mirror zlib.
+assert ZLIB_OK == 0
+assert ZLIB_STREAM_END == 1
+assert ZLIB_NEED_DICT == 2
+assert ZLIB_STREAM_ERROR == 3
+assert ZLIB_DATA_ERROR == 4
+assert ZLIB_MEM_ERROR == 5
+assert ZLIB_BUF_ERROR == 6
+assert ZLIB_VERSION_ERROR == 7
+assert ZLIB_INPUT_ERROR == 8
+assert ZLIB_UNKNOWN == 9

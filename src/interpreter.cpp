@@ -321,6 +321,25 @@ Value Interpreter::run( std::vector<std::string> files, Node *node )
 		target = lwo;
 	};
 
+	builtInImports[ "zlib"_k ] = []( Value &target )
+	{
+		Value lwo( ValueType::Struct );
+		lwo.map[ "compress"_k ] = Value( BuiltinFunctionID::ZlibCompress );
+		lwo.map[ "uncompress"_k ] = Value( BuiltinFunctionID::ZlibUncompress );
+		lwo.map[ "compress_bound"_k ] = Value( BuiltinFunctionID::ZlibCompressBound );
+		lwo.map[ "ZLIB_OK"_k ] = static_cast<i32>( ::zlib::ZLIB_OK );
+		lwo.map[ "ZLIB_STREAM_END"_k ] = static_cast<i32>( ::zlib::ZLIB_STREAM_END );
+		lwo.map[ "ZLIB_NEED_DICT"_k ] = static_cast<i32>( ::zlib::ZLIB_NEED_DICT );
+		lwo.map[ "ZLIB_STREAM_ERROR"_k ] = static_cast<i32>( ::zlib::ZLIB_STREAM_ERROR );
+		lwo.map[ "ZLIB_DATA_ERROR"_k ] = static_cast<i32>( ::zlib::ZLIB_DATA_ERROR );
+		lwo.map[ "ZLIB_MEM_ERROR"_k ] = static_cast<i32>( ::zlib::ZLIB_MEM_ERROR );
+		lwo.map[ "ZLIB_BUF_ERROR"_k ] = static_cast<i32>( ::zlib::ZLIB_BUF_ERROR );
+		lwo.map[ "ZLIB_VERSION_ERROR"_k ] = static_cast<i32>( ::zlib::ZLIB_VERSION_ERROR );
+		lwo.map[ "ZLIB_INPUT_ERROR"_k ] = static_cast<i32>( ::zlib::ZLIB_INPUT_ERROR );
+		lwo.map[ "ZLIB_UNKNOWN"_k ] = static_cast<i32>( ::zlib::ZLIB_UNKNOWN );
+		target = lwo;
+	};
+
 	builtInImports[ "random"_k ] = []( Value &target )
 	{
 		Value lwo( ValueType::Struct );

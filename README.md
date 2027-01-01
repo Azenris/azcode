@@ -303,6 +303,15 @@ import args
   string; `decode( data )` (or `decode( data, size )`) decodes a base64 string
   back to the original bytes; and `encode_bound( size )` returns the maximum
   encoded size for `size` input bytes.
+- `zlib` provides zlib compression and decompression: `compress( data )` (or
+  `compress( data, size )`) compresses a string or array of byte values into a
+  zlib stream stored in a string; `uncompress( data )` (or
+  `uncompress( data, size )`) decompresses a zlib stream back to the original
+  bytes; and `compress_bound( size )` returns the maximum compressed size for
+  `size` input bytes. The `ZLIB_OK`, `ZLIB_STREAM_END`, `ZLIB_NEED_DICT`,
+  `ZLIB_STREAM_ERROR`, `ZLIB_DATA_ERROR`, `ZLIB_MEM_ERROR`, `ZLIB_BUF_ERROR`,
+  `ZLIB_VERSION_ERROR`, `ZLIB_INPUT_ERROR`, and `ZLIB_UNKNOWN` constants mirror
+  zlib result codes.
 - `random` provides seeded random number generation: `set_seed( seed )` accepts
   either a single seed or a 9-element state array returned by `get_state()`;
   `i32( max )`, `i32_range( min, max )`, `i64( max )`, and

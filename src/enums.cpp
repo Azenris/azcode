@@ -7,6 +7,7 @@
 #include "ids.h"
 #include "modules/ease_module.h"
 #include "modules/net_module.h"
+#include "modules/zlib_module.h"
 
 static std::unordered_map<std::string, EnumType> EnumsMap =
 {
@@ -161,6 +162,16 @@ static std::unordered_map<std::string, EnumType> EnumsMap =
 	{ "EASE_IN_BOUNCE", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_BOUNCE ) } },
 	{ "EASE_OUT_BOUNCE", { .token = TokenID::Number, .value = static_cast<i32>( EASE_OUT_BOUNCE ) } },
 	{ "EASE_IN_OUT_BOUNCE", { .token = TokenID::Number, .value = static_cast<i32>( EASE_IN_OUT_BOUNCE ) } },
+	{ "ZLIB_OK", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_OK ) } },
+	{ "ZLIB_STREAM_END", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_STREAM_END ) } },
+	{ "ZLIB_NEED_DICT", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_NEED_DICT ) } },
+	{ "ZLIB_STREAM_ERROR", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_STREAM_ERROR ) } },
+	{ "ZLIB_DATA_ERROR", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_DATA_ERROR ) } },
+	{ "ZLIB_MEM_ERROR", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_MEM_ERROR ) } },
+	{ "ZLIB_BUF_ERROR", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_BUF_ERROR ) } },
+	{ "ZLIB_VERSION_ERROR", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_VERSION_ERROR ) } },
+	{ "ZLIB_INPUT_ERROR", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_INPUT_ERROR ) } },
+	{ "ZLIB_UNKNOWN", { .token = TokenID::Number, .value = static_cast<i32>( zlib::ZLIB_UNKNOWN ) } },
 };
 
 const EnumType *get_enum( const char *name )
