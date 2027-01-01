@@ -1,5 +1,6 @@
 
 #include <string>
+#include <vector>
 
 #include "base64_module.h"
 #include "interpreter.h"
@@ -60,7 +61,7 @@ namespace
 		return true;
 	}
 
-	[[nodiscard]] bool base64_decode_bytes( const u8 *source, u64 sourceSize, std::string &out, const char **error )
+	[[nodiscard]] bool base64_decode_bytes( const u8 *source, u64 sourceSize, std::vector<u8> &out, const char **error )
 	{
 		if ( !source )
 		{
@@ -87,13 +88,13 @@ namespace
 			const u8 byte3 = ( source[ i + 3 ] <= 'z' ) ? BASE64_FROM_CHARS[ source[ i + 3 ] ] : 0xff;
 
 			if ( byte1 != 0xff )
-				out.push_back( static_cast<char>( ( ( byte0 & 0x3f ) << 2 ) + ( ( byte1 & 0x30 ) >> 4 ) ) );
+				out.push_back( static_cast<u8>( ( ( byte0 & 0x3f ) << 2 ) + ( ( byte1 & 0x30 ) >> 4 ) ) );
 
 			if ( byte2 != 0xff )
-				out.push_back( static_cast<char>( ( ( byte1 & 0x0f ) << 4 ) + ( ( byte2 & 0x3c ) >> 2 ) ) );
+				out.push_back( static_cast<u8>( ( ( byte1 & 0x0f ) << 4 ) + ( ( byte2 & 0x3c ) >> 2 ) ) );
 
 			if ( byte3 != 0xff )
-				out.push_back( static_cast<char>( ( ( byte2 & 0x03 ) << 6 ) + ( ( byte3 & 0x3f ) >> 0 ) ) );
+				out.push_back( static_cast<u8>( ( ( byte2 & 0x03 ) << 6 ) + ( ( byte3 & 0x3f ) >> 0 ) ) );
 		}
 
 		return true;
@@ -103,32 +104,6 @@ namespace
 	{
 		Value value = interpreter->run( arg );
 		return value.deref();
-	}
-
-	[[nodiscard]] bool base64_read_source( Interpreter *interpreter, Node *node, std::string &out )
-	{
-		Value value = base64_arg_value( interpreter, node );
-		Value &source = value.deref();
-
-		if ( source.type == ValueType::StringLiteral )
-		{
-			out = source.valueString;
-			return true;
-		}
-
-		if ( source.type == ValueType::Arr )
-		{
-			out.clear();
-			out.reserve( source.arr.size() );
-			for ( Value &entry : source.arr )
-			{
-				Value &byteValue = entry.deref();
-				out.push_back( static_cast<char>( static_cast<u8>( byteValue.get_as_i64( interpreter, node ) & 0xff ) ) );
-			}
-			return true;
-		}
-
-		return false;
 	}
 
 	[[nodiscard]] u64 base64_resolve_size( Interpreter *interpreter, Node *node, u64 available )
@@ -151,10 +126,10 @@ Value BuiltInNode_Struct_BASE64_Encode( Interpreter *interpreter, Value &self, N
 
 	Arg arg = &args->children[ 0 ];
 	Node *dataNode = arg.next();
-	std::string source;
+	std::vector<u8> source;
 
-	if ( !base64_read_source( interpreter, dataNode, source ) )
-		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "encode expects a string or an array of byte values." );
+	if ( !value_read_bytes( interpreter, dataNode, source ) )
+		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "encode expects a string, an array of byte values, binary data, or a file." );
 
 	u64 sourceSize = source.size();
 	if ( args->children.size() == 2 )
@@ -165,7 +140,7 @@ Value BuiltInNode_Struct_BASE64_Encode( Interpreter *interpreter, Value &self, N
 
 	std::string encoded;
 	const char *error = nullptr;
-	if ( !base64_encode_bytes( reinterpret_cast<const u8 *>( source.data() ), sourceSize, encoded, &error ) )
+	if ( !base64_encode_bytes( source.data(), sourceSize, encoded, &error ) )
 		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "{}", error ? error : "base64::encode failed." );
 
 	return encoded;
@@ -180,24 +155,24 @@ Value BuiltInNode_Struct_BASE64_Decode( Interpreter *interpreter, Value &self, N
 
 	Arg arg = &args->children[ 0 ];
 	Node *dataNode = arg.next();
-	std::string source;
+	std::vector<u8> source;
 
-	if ( !base64_read_source( interpreter, dataNode, source ) )
-		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "decode expects a string or an array of byte values." );
+	if ( !value_read_bytes( interpreter, dataNode, source ) )
+		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "decode expects a string, an array of byte values, binary data, or a file." );
 
 	u64 sourceSize = source.size();
 	if ( args->children.size() == 2 )
 		sourceSize = base64_resolve_size( interpreter, arg, sourceSize );
 
 	if ( sourceSize == 0 )
-		return std::string();
+		return Value( std::vector<u8>() );
 
-	std::string decoded;
+	std::vector<u8> decoded;
 	const char *error = nullptr;
-	if ( !base64_decode_bytes( reinterpret_cast<const u8 *>( source.data() ), sourceSize, decoded, &error ) )
+	if ( !base64_decode_bytes( source.data(), sourceSize, decoded, &error ) )
 		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "{}", error ? error : "base64::decode failed." );
 
-	return decoded;
+	return Value( std::move( decoded ) );
 }
 
 Value BuiltInNode_Struct_BASE64_EncodeBound( Interpreter *interpreter, Value &self, Node *args )

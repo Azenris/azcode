@@ -1,0 +1,63 @@
+
+import os
+import hash
+import base64
+import zlib
+
+// Decoding base64 produces binary data with arbitrary byte values.
+rawBytes = base64.decode( "AAoN/w==" )
+assert rawBytes.count() == 4
+assert rawBytes[ 0 ] == 0
+assert rawBytes[ 1 ] == 10
+assert rawBytes[ 2 ] == 13
+assert rawBytes[ 3 ] == 255
+assert base64.encode( rawBytes ) == "AAoN/w=="
+
+// Binary values can be written to files and read back without byte translation.
+rawPath = "temp/binary_raw.bin"
+file = os.open( rawPath )
+assert os.write( file, rawBytes ) == 4
+os.close( file )
+assert os.file_size( rawPath ) == 4
+
+file = os.open( rawPath )
+assert base64.encode( file ) == "AAoN/w=="
+assert hash.crc32( file ) == hash.crc32( rawBytes )
+assert hash.crc32( file, 2 ) == hash.crc32( rawBytes, 2 )
+assert os.read( file, 100 ) == rawBytes
+os.close( file )
+os.rm( rawPath )
+
+// Single-argument read functions accept file handles, including write-only handles.
+writeOnlyPath = "temp/binary_write_only.bin"
+file = os.open( writeOnlyPath )
+os.write( file, "hello" )
+assert hash.crc32( file ) == hash.crc32( "hello" )
+assert base64.encode( file ) == "aGVsbG8="
+assert zlib.compress( file ) == zlib.compress( "hello" )
+os.close( file )
+os.rm( writeOnlyPath )
+
+// Compressed data is binary, can round-trip through base64, and can be written to a file.
+compressed = zlib.compress( "hello compressed world" )
+assert compressed.count() > 0
+assert zlib.uncompress( compressed ) == "hello compressed world"
+assert zlib.uncompress( base64.decode( base64.encode( compressed ) ) ) == "hello compressed world"
+
+compressedPath = "temp/binary_compressed.bin"
+file = os.open( compressedPath )
+assert os.write( file, compressed ) == compressed.count()
+os.close( file )
+assert os.file_size( compressedPath ) == compressed.count()
+assert os.read_file( compressedPath ) == compressed
+
+file = os.open( compressedPath )
+assert zlib.uncompress( file ) == "hello compressed world"
+assert zlib.compress( file ) == zlib.compress( compressed )
+assert zlib.uncompress( file ) == "hello compressed world"
+os.close( file )
+os.rm( compressedPath )
+
+// Compression and decompression accept binary data.
+compressedBytes = zlib.compress( rawBytes )
+assert zlib.uncompress( compressedBytes ) == rawBytes

@@ -188,6 +188,10 @@ Value::Value( ValueType type )
 		map[ "tally"_k ] = Value( BuiltinFunctionID::ArrTally );
 		break;
 
+	case ValueType::Binary:
+		map[ "count"_k ] = Value( BuiltinFunctionID::Count );
+		break;
+
 	default:
 		break;
 	}
@@ -199,6 +203,7 @@ Value::Value( Value &&rhs ) noexcept
 	, file( std::move( rhs.file ) )
 	, valueString( std::move( rhs.valueString ) )
 	, arr( std::move( rhs.arr ) )
+	, binary( std::move( rhs.binary ) )
 	, map( std::move( rhs.map ) )
 	, returnUse( rhs.returnUse )
 {
@@ -250,6 +255,7 @@ Value & Value::operator = ( const Value &rhs )
 	l.file = r.file;
 	l.valueString = r.valueString;
 	l.arr = r.arr;
+	l.binary = r.binary;
 	l.map = r.map;
 	l.returnUse = r.returnUse;
 
@@ -292,6 +298,7 @@ Value & Value::operator = ( Value &&rhs ) noexcept
 	l.file = std::move( rhs.file );
 	l.valueString = std::move( rhs.valueString );
 	l.arr = std::move( rhs.arr );
+	l.binary = std::move( rhs.binary );
 	l.map = std::move( rhs.map );
 	l.returnUse = rhs.returnUse;
 
@@ -307,6 +314,14 @@ Value Value::operator [] ( i64 index )
 {
 	if ( type == ValueType::Reference )
 		return (*this->valueRef)[ index ];
+
+	if ( type == ValueType::Binary )
+	{
+		if ( index < 0 || index >= static_cast<i64>( binary.size() ) )
+			value_fatal( RESULT_CODE_VALUE_SUBSCRIPT_OUT_OF_RANGE, "Attempting to access subscript of value out of bounds[ {} ]. ( {} ).", index, *this );
+
+		return static_cast<i64>( binary[ static_cast<std::size_t>( index ) ] );
+	}
 
 	if ( type != ValueType::Arr )
 		value_fatal( RESULT_CODE_VALUE_SUBSCRIPT_OF_NON_ARRAY, "Attempting to access subscript of value that isn't an array. ( {} ).", *this );
@@ -350,6 +365,7 @@ bool Value::get_as_bool( Interpreter *interpreter, Node *node )
 	case ValueType::File: return file && file->is_open();
 	case ValueType::Command: return false;
 	case ValueType::DirectoryEntry: return true;
+	case ValueType::Binary: return !binary.empty();
 	default: break;
 	}
 
@@ -470,6 +486,110 @@ std::string Value::get_as_string( Interpreter *interpreter, Node *node )
 	}
 
 	value_fatal( RESULT_CODE_VALUE_CANNOT_CONVERT, interpreter, node, "Cannot convert from {} to string.", *this );
+}
+
+static bool value_read_file_bytes( const Value &source, std::vector<u8> &out )
+{
+	if ( !source.file || !source.file->is_open() )
+		return false;
+
+	std::fstream &stream = *source.file;
+	stream.flush();
+
+	std::streampos oldPos = stream.tellg();
+	bool readOk = false;
+
+	if ( oldPos != std::streampos( -1 ) )
+	{
+		stream.clear();
+		stream.seekg( 0, std::ios::beg );
+		if ( stream )
+		{
+			out.clear();
+			char buffer[ 16384 ];
+			bool failed = false;
+
+			while ( stream )
+			{
+				stream.read( buffer, static_cast<std::streamsize>( sizeof( buffer ) ) );
+				const std::streamsize count = stream.gcount();
+				if ( count > 0 )
+				{
+					const std::size_t size = static_cast<std::size_t>( count );
+					out.insert( out.end(), reinterpret_cast<const u8 *>( buffer ), reinterpret_cast<const u8 *>( buffer ) + size );
+				}
+				else if ( stream.fail() && !stream.eof() )
+				{
+					failed = true;
+					break;
+				}
+			}
+
+			readOk = !failed;
+			stream.clear();
+			stream.seekg( oldPos, std::ios::beg );
+		}
+	}
+
+	// A write-only stream has no readable get area, so reopen by name when needed.
+	if ( !readOk || out.empty() )
+	{
+		std::ifstream file( source.valueString, std::ios::binary );
+		if ( file.is_open() )
+		{
+			out.clear();
+			char buffer[ 16384 ];
+			while ( file )
+			{
+				file.read( buffer, static_cast<std::streamsize>( sizeof( buffer ) ) );
+				const std::streamsize count = file.gcount();
+				if ( count > 0 )
+				{
+					const std::size_t size = static_cast<std::size_t>( count );
+					out.insert( out.end(), reinterpret_cast<const u8 *>( buffer ), reinterpret_cast<const u8 *>( buffer ) + size );
+				}
+			}
+
+			return true;
+		}
+	}
+
+	return readOk;
+}
+
+bool value_read_bytes( Interpreter *interpreter, Node *node, std::vector<u8> &out )
+{
+	Value value = interpreter->run( node );
+	Value &source = value.deref();
+
+	switch ( source.type )
+	{
+	case ValueType::StringLiteral:
+		out.assign(
+			reinterpret_cast<const u8 *>( source.valueString.data() ),
+			reinterpret_cast<const u8 *>( source.valueString.data() ) + source.valueString.size() );
+		return true;
+
+	case ValueType::Binary:
+		out = source.binary;
+		return true;
+
+	case ValueType::Arr:
+		out.clear();
+		out.reserve( source.arr.size() );
+		for ( Value &entry : source.arr )
+		{
+			Value &byteValue = entry.deref();
+			out.push_back( static_cast<u8>( byteValue.get_as_i64( interpreter, node ) & 0xff ) );
+		}
+		return true;
+
+	case ValueType::File:
+		return value_read_file_bytes( source, out );
+
+	default:
+		return false;
+	}
 }
 
 using ValueRoundingFunction = f64 (*)( f64 );
@@ -655,6 +775,7 @@ i64 Value::count() const
 	case ValueType::File: return 0;
 	case ValueType::Command: return 0;
 	case ValueType::DirectoryEntry: return 0;
+	case ValueType::Binary: return binary.size();
 	default: break;
 	}
 	return 0;
@@ -664,9 +785,10 @@ void Value::clear()
 {
 	type = ValueType::Undefined;
 	file.reset();
-	valueString.clear();
-	arr.clear();
-	map.clear();
+	std::string().swap( valueString );
+	std::vector<Value>().swap( arr );
+	std::vector<u8>().swap( binary );
+	std::unordered_map<StringKey, Value, StringKeyHasher>().swap( map );
 }
 
 Value &Value::deref()
@@ -699,6 +821,18 @@ void Value::unfold()
 	*this = r;
 }
 
+static bool value_binary_matches_string( const std::vector<u8> &binary, const std::string &str )
+{
+	if ( binary.size() != str.size() )
+		return false;
+
+	for ( std::size_t i = 0; i < binary.size(); ++i )
+		if ( binary[ i ] != static_cast<u8>( str[ i ] ) )
+			return false;
+
+	return true;
+}
+
 bool operator == ( const Value &lhs, const Value &rhs )
 {
 	const Value &l = lhs.deref();
@@ -706,6 +840,13 @@ bool operator == ( const Value &lhs, const Value &rhs )
 
 	switch ( TYPE_PAIR( static_cast<i32>( l.type ), static_cast<i32>( r.type ) ) )
 	{
+	case TYPE_PAIR( ValueType::Binary, ValueType::Binary ):
+		return l.binary == r.binary;
+	case TYPE_PAIR( ValueType::Binary, ValueType::StringLiteral ):
+		return value_binary_matches_string( l.binary, r.valueString );
+	case TYPE_PAIR( ValueType::StringLiteral, ValueType::Binary ):
+		return value_binary_matches_string( r.binary, l.valueString );
+
 	case TYPE_PAIR( ValueType::StringLiteral, ValueType::StringLiteral ):
 		return l.valueString == r.valueString;
 	case TYPE_PAIR( ValueType::StringLiteral, ValueType::NumberI32 ):

@@ -22,6 +22,8 @@ static Value BuiltInNode_Count( Interpreter *interpreter, Value &self, Node *arg
 	Value &value = self.deref();
 	if ( value.type == ValueType::Struct )
 		return static_cast<i64>( value.map.size() );
+	if ( value.type == ValueType::Binary )
+		return static_cast<i64>( value.binary.size() );
 	return static_cast<i64>( value.arr.size() );
 }
 

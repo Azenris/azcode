@@ -1,6 +1,7 @@
 
 #include <algorithm>
 #include <string>
+#include <vector>
 
 #include <zlib.h>
 
@@ -131,32 +132,6 @@ namespace
 		return value.deref();
 	}
 
-	[[nodiscard]] bool zlib_read_source( Interpreter *interpreter, Node *node, std::string &out )
-	{
-		Value value = zlib_arg_value( interpreter, node );
-		Value &source = value.deref();
-
-		if ( source.type == ValueType::StringLiteral )
-		{
-			out = source.valueString;
-			return true;
-		}
-
-		if ( source.type == ValueType::Arr )
-		{
-			out.clear();
-			out.reserve( source.arr.size() );
-			for ( Value &entry : source.arr )
-			{
-				Value &byteValue = entry.deref();
-				out.push_back( static_cast<char>( static_cast<u8>( byteValue.get_as_i64( interpreter, node ) & 0xff ) ) );
-			}
-			return true;
-		}
-
-		return false;
-	}
-
 	[[nodiscard]] u64 zlib_resolve_size( Interpreter *interpreter, Node *node, u64 available )
 	{
 		Value sizeValue = zlib_arg_value( interpreter, node );
@@ -167,12 +142,12 @@ namespace
 		return size > available ? available : size;
 	}
 
-	[[nodiscard]] std::string zlib_compress_bytes( const std::string &source, u64 sourceSize, Interpreter *interpreter, Node *args )
+	[[nodiscard]] std::vector<u8> zlib_compress_bytes( const std::vector<u8> &source, u64 sourceSize, Interpreter *interpreter, Node *args )
 	{
 		if ( sourceSize == 0 )
 		{
 			uLongf destSize = ::compressBound( 0 );
-			std::string dest( static_cast<std::size_t>( destSize ), '\0' );
+			std::vector<u8> dest( static_cast<std::size_t>( destSize ) );
 			const u8 dummy = 0;
 			i32 result = ::compress( reinterpret_cast<Bytef *>( dest.data() ), &destSize, &dummy, 0 );
 			if ( result != Z_OK )
@@ -185,13 +160,13 @@ namespace
 		if ( bound == 0 )
 			interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "compress failed: input is too large." );
 
-		std::string dest( static_cast<std::size_t>( bound ), '\0' );
+		std::vector<u8> dest( static_cast<std::size_t>( bound ) );
 		u64 destSize = bound;
 		const char *error = nullptr;
 		i32 result = ::zlib::compress(
-			reinterpret_cast<u8 *>( dest.data() ),
+			dest.data(),
 			&destSize,
-			reinterpret_cast<const u8 *>( source.data() ),
+			source.data(),
 			sourceSize,
 			&error );
 
@@ -202,10 +177,10 @@ namespace
 		return dest;
 	}
 
-	[[nodiscard]] std::string zlib_uncompress_bytes( const std::string &source, u64 initialCapacity, Interpreter *interpreter, Node *args )
+	[[nodiscard]] std::vector<u8> zlib_uncompress_bytes( const std::vector<u8> &source, u64 initialCapacity, Interpreter *interpreter, Node *args )
 	{
 		if ( source.empty() )
-			return std::string();
+			return std::vector<u8>();
 
 		constexpr u64 MaxCapacity = 1ull << 31;
 		u64 capacity = initialCapacity > 0 ? initialCapacity : std::max<u64>( source.size() * 4, 64 );
@@ -215,13 +190,13 @@ namespace
 			if ( capacity > MaxCapacity )
 				interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "uncompress failed: output is too large." );
 
-			std::string dest( static_cast<std::size_t>( capacity ), '\0' );
+			std::vector<u8> dest( static_cast<std::size_t>( capacity ) );
 			u64 destSize = capacity;
 			const char *error = nullptr;
 			i32 result = ::zlib::uncompress(
-				reinterpret_cast<u8 *>( dest.data() ),
+				dest.data(),
 				&destSize,
-				reinterpret_cast<const u8 *>( source.data() ),
+				source.data(),
 				source.size(),
 				&error );
 
@@ -253,16 +228,16 @@ Value BuiltInNode_Struct_ZLIB_Compress( Interpreter *interpreter, Value &self, N
 
 	Arg arg = &args->children[ 0 ];
 	Node *dataNode = arg.next();
-	std::string source;
+	std::vector<u8> source;
 
-	if ( !zlib_read_source( interpreter, dataNode, source ) )
-		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "compress expects a string or an array of byte values." );
+	if ( !value_read_bytes( interpreter, dataNode, source ) )
+		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "compress expects a string, an array of byte values, binary data, or a file." );
 
 	u64 sourceSize = source.size();
 	if ( args->children.size() == 2 )
 		sourceSize = zlib_resolve_size( interpreter, arg, sourceSize );
 
-	return zlib_compress_bytes( source, sourceSize, interpreter, args );
+	return Value( zlib_compress_bytes( source, sourceSize, interpreter, args ) );
 }
 
 Value BuiltInNode_Struct_ZLIB_Uncompress( Interpreter *interpreter, Value &self, Node *args )
@@ -274,10 +249,10 @@ Value BuiltInNode_Struct_ZLIB_Uncompress( Interpreter *interpreter, Value &self,
 
 	Arg arg = &args->children[ 0 ];
 	Node *dataNode = arg.next();
-	std::string source;
+	std::vector<u8> source;
 
-	if ( !zlib_read_source( interpreter, dataNode, source ) )
-		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "uncompress expects a string or an array of byte values." );
+	if ( !value_read_bytes( interpreter, dataNode, source ) )
+		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "uncompress expects a string, an array of byte values, binary data, or a file." );
 
 	u64 initialCapacity = 0;
 	if ( args->children.size() == 2 )
@@ -288,7 +263,7 @@ Value BuiltInNode_Struct_ZLIB_Uncompress( Interpreter *interpreter, Value &self,
 			initialCapacity = static_cast<u64>( requestedSize );
 	}
 
-	return zlib_uncompress_bytes( source, initialCapacity, interpreter, args );
+	return Value( zlib_uncompress_bytes( source, initialCapacity, interpreter, args ) );
 }
 
 Value BuiltInNode_Struct_ZLIB_CompressBound( Interpreter *interpreter, Value &self, Node *args )

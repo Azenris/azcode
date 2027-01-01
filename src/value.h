@@ -120,6 +120,7 @@ struct Value
 	std::shared_ptr<std::fstream> file;
 	std::string valueString;
 	std::vector<Value> arr;
+	std::vector<u8> binary;
 	std::unordered_map<StringKey, Value, StringKeyHasher> map;
 	ReturnUse returnUse = ReturnUse::Optional;
 
@@ -171,6 +172,12 @@ struct Value
 		, scope( SCOPE_NONE )
 		, valueString( str )
 	{
+	}
+
+	Value( std::vector<u8> data )
+		: Value( ValueType::Binary )
+	{
+		binary = std::move( data );
 	}
 
 	Value( TokenID tokenID, const char *str )
@@ -279,6 +286,7 @@ struct Value
 
 [[nodiscard]] bool operator == ( const Value &lhs, const Value &rhs );
 [[nodiscard]] bool operator != ( const Value &lhs, const Value &rhs );
+[[nodiscard]] bool value_read_bytes( Interpreter *interpreter, Node *node, std::vector<u8> &out );
 
 [[nodiscard]] bool operator < ( const Value &lhs, const Value &rhs );
 [[nodiscard]] bool operator > ( const Value &lhs, const Value &rhs );
@@ -350,6 +358,7 @@ struct std::formatter<ValueType>
 		case ValueType::File: name = "File"; break;
 		case ValueType::Command: name = "Command"; break;
 		case ValueType::DirectoryEntry: name = "DirectoryEntry"; break;
+		case ValueType::Binary: name = "Binary"; break;
 		default: name = "Unhandled ValueType"; break;
 		}
 
@@ -432,6 +441,7 @@ struct std::formatter<Value> : std::formatter<string_view>
 		case ValueType::File:				return std::format_to( ctx.out(), "{}", value.valueString );
 		case ValueType::Command:			return std::format_to( ctx.out(), "{}", Keywords[ static_cast<i32>( value.keywordID ) ].name );
 		case ValueType::DirectoryEntry:		return std::format_to( ctx.out(), "{}", value.valueString );
+		case ValueType::Binary:				return std::format_to( ctx.out(), "Binary({})", value.binary.size() );
 		}
 
 		return std::format_to( ctx.out(), "Unhandled value ValueType( {} )", value.type );

@@ -137,8 +137,8 @@ To clean build output, use `clean.sh` or `clean.bat`.
 ### Expressions and values
 
 - Supported values include integers, floating-point numbers, strings,
-  booleans (`0`/`1`), arrays, structs, functions, and file handles. Variables
-  are dynamically typed.
+  booleans (`0`/`1`), binary data, arrays, structs, functions, and file handles.
+  Variables are dynamically typed.
 - Arithmetic and bitwise operators:
   `+`, `-`, `*`, `/`, `%`, `&`, `|`, `^`.
   Unary `-` and `+` are also supported (for example `-5` or `-value`).
@@ -172,6 +172,11 @@ To clean build output, use `clean.sh` or `clean.bat`.
   Trailing commas are allowed. Arrays support methods such as `push`, `pop`,
   `count`, `sort`, and `tally` (`tally` sums numeric elements, treating
   non-numbers as `0`; see `example/arrays.azc`).
+- Binary values hold raw byte data, such as decoded base64 or compressed zlib
+  output. They support `count()`, indexing (returning a byte value), and
+  comparison with other binary values or with strings containing identical
+  bytes. Binary values can be passed to `hash`, `base64`, and `zlib` functions
+  and written to files with `os.write` (see `example/binary.azc`).
 - Structs/objects use `{ ... }` with comma-separated fields. Fields use `=` for
   values and `:=` for functions:
   ```azc
@@ -285,7 +290,9 @@ import args
 - `os` provides file and directory operations such as `open`, `close`,
   `exists`, `mkdir`, `rm`, `read`, `read_line`, `read_file`, `write`,
   `write_line`, and `file_size`, plus `get_time( format )` and
-  `get_date( format )`. `get_timer()` returns a monotonic millisecond counter
+  `get_date( format )`. File handles opened with `os.open()` can be passed to
+  the `hash`, `base64`, and `zlib` data functions, and `os.write` accepts both
+  strings and binary values. `get_timer()` returns a monotonic millisecond counter
   for measuring elapsed time (for example `elapsed = os.get_timer() - start`).
   Time formats support `HH`, `MM`, and `SS`
   (for example `"HH:MM:SS"`); date formats support `YYYY`, `YY`, `MM`, and
@@ -316,20 +323,23 @@ import args
   `clamp` preserve the selected operand's numeric type, and real-valued math
   functions return floating-point numbers.
 - `hash` provides hashing helpers: `crc32( data )` (or `crc32( data, size )`)
-  accepts a string or an array of byte values; `fnv_1a( a, b, c )` hashes three
+  accepts a string, an array of byte values, a binary value, or an open file
+  handle; `fnv_1a( a, b, c )` hashes three
   integer values to a 64-bit result; and `murmur( a, b )` hashes two integer
   values to a 32-bit result.
 - `base64` provides base64 encoding and decoding: `encode( data )` (or
-  `encode( data, size )`) encodes a string or array of byte values to a base64
-  string; `decode( data )` (or `decode( data, size )`) decodes a base64 string
-  back to the original bytes; and `encode_bound( size )` returns the maximum
-  encoded size for `size` input bytes.
+  `encode( data, size )`) encodes a string, array of byte values, binary value,
+  or open file handle to a base64 string; `decode( data )` (or
+  `decode( data, size )`) decodes a base64 string, array, binary value, or file
+  handle back to a binary value containing the original bytes; and
+  `encode_bound( size )` returns the maximum encoded size for `size` input bytes.
 - `zlib` provides zlib compression and decompression: `compress( data )` (or
-  `compress( data, size )`) compresses a string or array of byte values into a
-  zlib stream stored in a string; `uncompress( data )` (or
-  `uncompress( data, size )`) decompresses a zlib stream back to the original
-  bytes; and `compress_bound( size )` returns the maximum compressed size for
-  `size` input bytes. The `ZLIB_OK`, `ZLIB_STREAM_END`, `ZLIB_NEED_DICT`,
+  `compress( data, size )`) compresses a string, array of byte values, binary
+  value, or open file handle into a zlib stream stored in a binary value;
+  `uncompress( data )` (or `uncompress( data, size )`) decompresses a zlib
+  stream back to the original bytes as a binary value; and `compress_bound( size )`
+  returns the maximum compressed size for `size` input bytes. The `ZLIB_OK`,
+  `ZLIB_STREAM_END`, `ZLIB_NEED_DICT`,
   `ZLIB_STREAM_ERROR`, `ZLIB_DATA_ERROR`, `ZLIB_MEM_ERROR`, `ZLIB_BUF_ERROR`,
   `ZLIB_VERSION_ERROR`, `ZLIB_INPUT_ERROR`, and `ZLIB_UNKNOWN` constants mirror
   zlib result codes.

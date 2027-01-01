@@ -64,6 +64,8 @@ Value BuiltInNode_Struct_OS_Open( Interpreter *interpreter, Value &self, Node *a
 		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "open received incorrect arguments." );
 	}
 
+	mode |= std::ios_base::binary;
+
 	std::filesystem::create_directories( std::filesystem::path( filename ).parent_path().string() );
 
 	std::fstream file( filename, mode );
@@ -157,7 +159,7 @@ Value BuiltInNode_Struct_OS_ReadFile( Interpreter *interpreter, Value &self, Nod
 	(void)self;
 	interpreter->expect_arg( "read_file", args, 1 );
 	Arg arg = &args->children[ 0 ];
-	std::fstream file( interpreter->run( arg ).get_as_string( interpreter, arg ), std::ios_base::in );
+	std::fstream file( interpreter->run( arg ).get_as_string( interpreter, arg ), std::ios_base::in | std::ios_base::binary );
 	if ( !file.is_open() )
 		return nullptr;
 	std::string ret = std::string( ( std::istreambuf_iterator<char>( file ) ), std::istreambuf_iterator<char>() );
@@ -173,9 +175,17 @@ Value BuiltInNode_Struct_OS_Write( Interpreter *interpreter, Value &self, Node *
 	Value &value = interpreter->run( arg.next() ).deref();
 	if ( value.type != ValueType::File )
 		interpreter->fatal( RESULT_CODE_VALUE_NOT_A_FILE, args, "write called on a value that is not a file." );
-	std::string data = interpreter->run( arg ).get_as_string( interpreter, arg );
-	i64 size = static_cast<i64>( data.size() );
-	value.file->write( data.data(), data.size() );
+	Value dataValue = interpreter->run( arg );
+	Value &data = dataValue.deref();
+	if ( data.type == ValueType::Binary )
+	{
+		i64 size = static_cast<i64>( data.binary.size() );
+		value.file->write( reinterpret_cast<const char *>( data.binary.data() ), static_cast<std::streamsize>( data.binary.size() ) );
+		return size;
+	}
+	std::string text = data.get_as_string( interpreter, arg );
+	i64 size = static_cast<i64>( text.size() );
+	value.file->write( text.data(), static_cast<std::streamsize>( text.size() ) );
 	return size;
 }
 

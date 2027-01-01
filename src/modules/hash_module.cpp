@@ -1,5 +1,6 @@
 
 #include <string>
+#include <vector>
 
 #include "hash_module.h"
 #include "interpreter.h"
@@ -83,8 +84,12 @@ Value BuiltInNode_Struct_HASH_CRC32( Interpreter *interpreter, Value &self, Node
 
 	Arg arg = &args->children[ 0 ];
 	Node *dataNode = arg.next();
-	Value dataValue = hash_arg_value( interpreter, dataNode );
-	u64 size = 0;
+	std::vector<u8> data;
+
+	if ( !value_read_bytes( interpreter, dataNode, data ) )
+		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "crc32 expects a string, an array of byte values, binary data, or a file." );
+
+	u64 size = data.size();
 
 	if ( args->children.size() == 2 )
 	{
@@ -92,31 +97,11 @@ Value BuiltInNode_Struct_HASH_CRC32( Interpreter *interpreter, Value &self, Node
 		Value sizeValue = hash_arg_value( interpreter, sizeNode );
 		i64 requestedSize = sizeValue.get_as_i64( interpreter, sizeNode );
 		size = requestedSize > 0 ? static_cast<u64>( requestedSize ) : 0;
+		if ( size > data.size() )
+			size = data.size();
 	}
 
-	if ( dataValue.type == ValueType::StringLiteral )
-	{
-		if ( args->children.size() == 1 || size > dataValue.valueString.size() )
-			size = dataValue.valueString.size();
-		return static_cast<i64>( hash_crc32_bytes( reinterpret_cast<const u8 *>( dataValue.valueString.data() ), size ) );
-	}
-
-	if ( dataValue.type == ValueType::Arr )
-	{
-		if ( args->children.size() == 1 || size > dataValue.arr.size() )
-			size = dataValue.arr.size();
-
-		std::string bytes;
-		bytes.reserve( static_cast<std::size_t>( size ) );
-		for ( u64 i = 0; i < size; ++i )
-		{
-			Value &entry = dataValue.arr[ i ].deref();
-			bytes.push_back( static_cast<char>( static_cast<u8>( entry.get_as_i64( interpreter, dataNode ) & 0xff ) ) );
-		}
-		return static_cast<i64>( hash_crc32_bytes( reinterpret_cast<const u8 *>( bytes.data() ), bytes.size() ) );
-	}
-
-	interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "crc32 expects a string or an array of byte values." );
+	return static_cast<i64>( hash_crc32_bytes( data.data(), size ) );
 }
 
 Value BuiltInNode_Struct_HASH_FNV1a( Interpreter *interpreter, Value &self, Node *args )

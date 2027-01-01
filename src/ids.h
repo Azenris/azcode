@@ -266,6 +266,7 @@ enum class ValueType
 	File,
 	Command,
 	DirectoryEntry,
+	Binary,
 };
 
 enum class DirectoryEntryType
