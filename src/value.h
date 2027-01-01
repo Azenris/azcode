@@ -284,9 +284,22 @@ struct Value
 	void unfold();
 };
 
+struct ValueBytes
+{
+	Value value;
+	std::vector<u8> storage;
+	const u8 *data = nullptr;
+	u64 size = 0;
+
+	explicit ValueBytes( Value &&source )
+		: value( std::move( source ) )
+	{
+	}
+};
+
 [[nodiscard]] bool operator == ( const Value &lhs, const Value &rhs );
 [[nodiscard]] bool operator != ( const Value &lhs, const Value &rhs );
-[[nodiscard]] bool value_read_bytes( Interpreter *interpreter, Node *node, std::vector<u8> &out );
+[[nodiscard]] bool value_read_bytes( Interpreter *interpreter, Node *node, ValueBytes &out );
 
 [[nodiscard]] bool operator < ( const Value &lhs, const Value &rhs );
 [[nodiscard]] bool operator > ( const Value &lhs, const Value &rhs );

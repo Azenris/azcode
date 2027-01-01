@@ -84,12 +84,12 @@ namespace
 
 		Arg arg = &args->children[ 0 ];
 		Node *dataNode = arg.next();
-		std::vector<u8> data;
+		ValueBytes data( interpreter->run( dataNode ) );
 
 		if ( !value_read_bytes( interpreter, dataNode, data ) )
 			interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "{} expects a string, an array of byte values, binary data, or a file.", name );
 
-		u64 size = data.size();
+		u64 size = data.size;
 
 		if ( args->children.size() == 2 )
 		{
@@ -97,11 +97,11 @@ namespace
 			Value sizeValue = hash_arg_value( interpreter, sizeNode );
 			i64 requestedSize = sizeValue.get_as_i64( interpreter, sizeNode );
 			size = requestedSize > 0 ? static_cast<u64>( requestedSize ) : 0;
-			if ( size > data.size() )
-				size = data.size();
+			if ( size > data.size )
+				size = data.size;
 		}
 
-		Digest digestBytes = digest( data.data(), size );
+		Digest digestBytes = digest( data.data, size );
 		constexpr const char hex[] = "0123456789abcdef";
 		std::string hexString;
 		hexString.reserve( digestBytes.size() * 2 );
@@ -124,12 +124,12 @@ Value BuiltInNode_Struct_HASH_CRC32( Interpreter *interpreter, Value &self, Node
 
 	Arg arg = &args->children[ 0 ];
 	Node *dataNode = arg.next();
-	std::vector<u8> data;
+	ValueBytes data( interpreter->run( dataNode ) );
 
 	if ( !value_read_bytes( interpreter, dataNode, data ) )
 		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "crc32 expects a string, an array of byte values, binary data, or a file." );
 
-	u64 size = data.size();
+	u64 size = data.size;
 
 	if ( args->children.size() == 2 )
 	{
@@ -137,11 +137,11 @@ Value BuiltInNode_Struct_HASH_CRC32( Interpreter *interpreter, Value &self, Node
 		Value sizeValue = hash_arg_value( interpreter, sizeNode );
 		i64 requestedSize = sizeValue.get_as_i64( interpreter, sizeNode );
 		size = requestedSize > 0 ? static_cast<u64>( requestedSize ) : 0;
-		if ( size > data.size() )
-			size = data.size();
+		if ( size > data.size )
+			size = data.size;
 	}
 
-	return static_cast<i64>( hash_crc32_bytes( data.data(), size ) );
+	return static_cast<i64>( hash_crc32_bytes( data.data, size ) );
 }
 
 Value BuiltInNode_Struct_HASH_FNV1a( Interpreter *interpreter, Value &self, Node *args )

@@ -557,35 +557,40 @@ static bool value_read_file_bytes( const Value &source, std::vector<u8> &out )
 	return readOk;
 }
 
-bool value_read_bytes( Interpreter *interpreter, Node *node, std::vector<u8> &out )
+bool value_read_bytes( Interpreter *interpreter, Node *node, ValueBytes &out )
 {
-	Value value = interpreter->run( node );
-	Value &source = value.deref();
+	Value &source = out.value.deref();
 
 	switch ( source.type )
 	{
 	case ValueType::StringLiteral:
-		out.assign(
-			reinterpret_cast<const u8 *>( source.valueString.data() ),
-			reinterpret_cast<const u8 *>( source.valueString.data() ) + source.valueString.size() );
+		out.data = reinterpret_cast<const u8 *>( source.valueString.data() );
+		out.size = source.valueString.size();
 		return true;
 
 	case ValueType::Binary:
-		out = source.binary;
+		out.data = source.binary.data();
+		out.size = source.binary.size();
 		return true;
 
 	case ValueType::Arr:
-		out.clear();
-		out.reserve( source.arr.size() );
+		out.storage.clear();
+		out.storage.reserve( source.arr.size() );
 		for ( Value &entry : source.arr )
 		{
 			Value &byteValue = entry.deref();
-			out.push_back( static_cast<u8>( byteValue.get_as_i64( interpreter, node ) & 0xff ) );
+			out.storage.push_back( static_cast<u8>( byteValue.get_as_i64( interpreter, node ) & 0xff ) );
 		}
+		out.data = out.storage.data();
+		out.size = out.storage.size();
 		return true;
 
 	case ValueType::File:
-		return value_read_file_bytes( source, out );
+		if ( !value_read_file_bytes( source, out.storage ) )
+			return false;
+		out.data = out.storage.data();
+		out.size = out.storage.size();
+		return true;
 
 	default:
 		return false;

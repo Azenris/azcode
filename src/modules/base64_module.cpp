@@ -126,12 +126,12 @@ Value BuiltInNode_Struct_BASE64_Encode( Interpreter *interpreter, Value &self, N
 
 	Arg arg = &args->children[ 0 ];
 	Node *dataNode = arg.next();
-	std::vector<u8> source;
+	ValueBytes source( interpreter->run( dataNode ) );
 
 	if ( !value_read_bytes( interpreter, dataNode, source ) )
 		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "encode expects a string, an array of byte values, binary data, or a file." );
 
-	u64 sourceSize = source.size();
+	u64 sourceSize = source.size;
 	if ( args->children.size() == 2 )
 		sourceSize = base64_resolve_size( interpreter, arg, sourceSize );
 
@@ -140,7 +140,7 @@ Value BuiltInNode_Struct_BASE64_Encode( Interpreter *interpreter, Value &self, N
 
 	std::string encoded;
 	const char *error = nullptr;
-	if ( !base64_encode_bytes( source.data(), sourceSize, encoded, &error ) )
+	if ( !base64_encode_bytes( source.data, sourceSize, encoded, &error ) )
 		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "{}", error ? error : "base64::encode failed." );
 
 	return encoded;
@@ -155,12 +155,12 @@ Value BuiltInNode_Struct_BASE64_Decode( Interpreter *interpreter, Value &self, N
 
 	Arg arg = &args->children[ 0 ];
 	Node *dataNode = arg.next();
-	std::vector<u8> source;
+	ValueBytes source( interpreter->run( dataNode ) );
 
 	if ( !value_read_bytes( interpreter, dataNode, source ) )
 		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "decode expects a string, an array of byte values, binary data, or a file." );
 
-	u64 sourceSize = source.size();
+	u64 sourceSize = source.size;
 	if ( args->children.size() == 2 )
 		sourceSize = base64_resolve_size( interpreter, arg, sourceSize );
 
@@ -169,7 +169,7 @@ Value BuiltInNode_Struct_BASE64_Decode( Interpreter *interpreter, Value &self, N
 
 	std::vector<u8> decoded;
 	const char *error = nullptr;
-	if ( !base64_decode_bytes( source.data(), sourceSize, decoded, &error ) )
+	if ( !base64_decode_bytes( source.data, sourceSize, decoded, &error ) )
 		interpreter->fatal( RESULT_CODE_INVALID_ARGS_BUILTIN_FUNC, args, "{}", error ? error : "base64::decode failed." );
 
 	return Value( std::move( decoded ) );
