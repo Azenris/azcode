@@ -981,6 +981,26 @@ static BuiltinFunctionID parser_find_builtin_function( const std::string &name )
 	return BuiltinFunctionID::Total;
 }
 
+static std::string parser_identifier_name( const Node *node )
+{
+	if ( node->token && node->token->value.type == ValueType::StringLiteral )
+		return node->token->value.valueString;
+	return node->value.valueString;
+}
+
+static std::string parser_build_builtin_function_name( Node *node )
+{
+	std::string name = parser_identifier_name( node );
+
+	for ( Node *child : node->children )
+	{
+		name += '.';
+		name += parser_identifier_name( child );
+	}
+
+	return name;
+}
+
 static Node *parser_parse_identifier_use( Parser *parser, Node *node, IdentifierType identifierType, i32 depth )
 {
 	bool createIfMissing = ( identifierType != IdentifierType::Unknown )
@@ -1037,7 +1057,13 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node, Identifier
 				&& ( node->type == NodeID::Identifier || node->type == NodeID::GlobalIdentifier || node->type == NodeID::LocalIdentifier ) )
 			{
 				Node *member = node->children.back();
-				BuiltinFunctionID builtin = parser_find_builtin_function( member->value.valueString );
+				BuiltinFunctionID builtin = BuiltinFunctionID::Total;
+
+				if ( !node->left )
+					builtin = parser_find_builtin_function( parser_build_builtin_function_name( node ) );
+
+				if ( builtin == BuiltinFunctionID::Total )
+					builtin = parser_find_builtin_function( member->value.valueString );
 
 				if ( builtin != BuiltinFunctionID::Total )
 				{
