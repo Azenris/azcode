@@ -32,6 +32,15 @@ template <typename... T>
 	case NodeID::Number:
 		return node->value;
 
+	case NodeID::UnaryOperation:
+		switch ( node->token->id )
+		{
+		case TokenID::Minus: return -run_calculation( node->left, valid );
+		case TokenID::Plus: return run_calculation( node->left, valid );
+		default: break;
+		}
+		break;
+
 	case NodeID::Operation:
 		switch ( node->token->id )
 		{
@@ -100,6 +109,23 @@ static bool fold_constants( Parser *parser, Node *node )
 	if ( node->type == NodeID::Number )
 		return true;
 
+	if ( node->type == NodeID::UnaryOperation && leftConstant )
+	{
+		bool valid = true;
+
+		Value value = run_calculation( node, &valid );
+
+		if ( valid )
+		{
+			delete_node_tree( parser, node->left );
+			node->type = NodeID::Number;
+			node->value = value;
+			node->left = nullptr;
+			node->right = nullptr;
+			return true;
+		}
+	}
+
 	if ( node->type == NodeID::Operation && leftConstant && rightConstant )
 	{
 		bool valid = true;
@@ -123,6 +149,7 @@ static bool fold_constants( Parser *parser, Node *node )
 
 // Forward Decl
 static Node *parser_parse( Parser *parser );
+static Node *parser_parse_primary( Parser *parser );
 static Node *parser_parse_identifier_assign( Parser *parser, IdentifierType identifierType, i32 depth );
 static Node *parser_parse_identifier( Parser *parser, Node **identiferNode = nullptr, IdentifierType identifierType = IdentifierType::Unknown, i32 depth = -1 );
 static Node *parser_index_identifier( Parser *parser, Node *node, IdentifierType identifierType, i32 depth, bool createIfMissing );
@@ -1117,8 +1144,6 @@ static Node *parser_parse_identifier_use( Parser *parser, Node *node, Identifier
 		break;
 	}
 
-	node = parser_parse_operator( parser, node );
-
 	return node;
 }
 
@@ -1149,18 +1174,38 @@ static Node *parser_parse_number( Parser *parser )
 {
 	Token *token = parser_consume( parser, TokenID::Number );
 	Node *node = new_node( parser, NodeID::Number, token );
-	node = parser_parse_operator( parser, node );
 	return node;
+}
+
+static Node *parser_parse_minus( Parser *parser );
+static Node *parser_parse_plus( Parser *parser );
+
+static Node *parser_parse_unary_operand( Parser *parser )
+{
+	switch ( parser->token->id )
+	{
+	case TokenID::Minus: return parser_parse_minus( parser );
+	case TokenID::Plus: return parser_parse_plus( parser );
+	default: break;
+	}
+
+	return parser_parse_primary( parser );
 }
 
 static Node *parser_parse_minus( Parser *parser )
 {
-	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected minus token( {} ).", *parser->token );
+	Token *token = parser_consume( parser, TokenID::Minus );
+	Node *node = new_node( parser, NodeID::UnaryOperation, token );
+	node->left = parser_parse_unary_operand( parser );
+	return node;
 }
 
 static Node *parser_parse_plus( Parser *parser )
 {
-	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected plus token( {} ).", *parser->token );
+	Token *token = parser_consume( parser, TokenID::Plus );
+	Node *node = new_node( parser, NodeID::UnaryOperation, token );
+	node->left = parser_parse_unary_operand( parser );
+	return node;
 }
 
 static Node *parser_parse_divide( Parser *parser )
@@ -1312,7 +1357,7 @@ static Node *parser_parse_parenopen( Parser *parser )
 	parser_consume( parser, TokenID::ParenClose );
 	parser_ignore( parser, TokenID::NewLine );
 
-	return parser_parse_operator( parser, node );
+	return node;
 }
 
 static Node *parser_parse_parenclose( Parser *parser )
@@ -1407,7 +1452,7 @@ static Node *parser_parse_endoffile( Parser *parser )
 	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected endoffile token( {} ).", *parser->token );
 }
 
-static Node *parser_parse( Parser *parser )
+static Node *parser_parse_primary( Parser *parser )
 {
 	switch ( parser->token->id )
 	{
@@ -1462,26 +1507,35 @@ static Node *parser_parse( Parser *parser )
 	parser_fatal( RESULT_CODE_UNHANDLED_TOKEN_PARSING, "Unexpected parse token( {} ).", *parser->token );
 }
 
+static Node *parser_parse( Parser *parser )
+{
+	Node *node = parser_parse_primary( parser );
+	if ( !node )
+		return nullptr;
+	return parser_parse_operator( parser, node );
+}
+
 static Node *parser_parse_top( Parser *parser )
 {
 	switch ( parser->token->id )
 	{
-	case TokenID::Keyword: return parser_parse_keyword( parser );
-	case TokenID::Identifier: return parser_parse_identifier( parser );
-	case TokenID::Minus: return parser_parse_minus( parser );
-	case TokenID::Plus: return parser_parse_plus( parser );
-	case TokenID::Divide: return parser_parse_divide( parser );
-	case TokenID::Asterisk: return parser_parse_asterisk( parser );
-	case TokenID::Tilde: return parser_parse_tilde( parser );
-	case TokenID::Amp: return parser_parse_amp( parser );
-	case TokenID::Pipe: return parser_parse_pipe( parser );
-	case TokenID::Hat: return parser_parse_hat( parser );
-	case TokenID::Percent: return parser_parse_percent( parser );
-	case TokenID::Exclamation: return parser_parse_exclamation( parser );
-	case TokenID::BraceOpen: return parser_parse_braceopen( parser );
-	case TokenID::BraceClose: return parser_parse_braceclose( parser );
-	case TokenID::NewLine: return parser_parse_newline( parser );
-	case TokenID::EndOfFile: return parser_parse_endoffile( parser );
+	case TokenID::Keyword:
+	case TokenID::Identifier:
+	case TokenID::Minus:
+	case TokenID::Plus:
+	case TokenID::Divide:
+	case TokenID::Asterisk:
+	case TokenID::Tilde:
+	case TokenID::Amp:
+	case TokenID::Pipe:
+	case TokenID::Hat:
+	case TokenID::Percent:
+	case TokenID::Exclamation:
+	case TokenID::BraceOpen:
+	case TokenID::BraceClose:
+	case TokenID::NewLine:
+	case TokenID::EndOfFile:
+		return parser_parse( parser );
 	default: break;
 	}
 

@@ -19,4 +19,4 @@ assert o.exists( aliasDir ) == false
 
 import math > m
 assert m.sqrt( 9 ) == 3
-assert m.abs( 0 - 4 ) == 4
+assert m.abs( -4 ) == 4

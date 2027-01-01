@@ -193,6 +193,37 @@ Value::Value( ValueType type )
 	}
 }
 
+Value::Value( Value &&rhs ) noexcept
+	: type( rhs.type )
+	, scope( rhs.scope )
+	, file( std::move( rhs.file ) )
+	, valueString( std::move( rhs.valueString ) )
+	, arr( std::move( rhs.arr ) )
+	, map( std::move( rhs.map ) )
+	, returnUse( rhs.returnUse )
+{
+	switch ( type )
+	{
+	case ValueType::TokenID: tokenID = rhs.tokenID; break;
+	case ValueType::KeywordID: keywordID = rhs.keywordID; break;
+	case ValueType::NumberI32: valueI32 = rhs.valueI32; break;
+	case ValueType::NumberI64: valueI64 = rhs.valueI64; break;
+	case ValueType::NumberF64: valueF64 = rhs.valueF64; break;
+	case ValueType::Node: valueNode = rhs.valueNode; break;
+	case ValueType::InbuiltFunc: valueInbuiltFunc = rhs.valueInbuiltFunc; break;
+	case ValueType::Reference: valueRef = rhs.valueRef; break;
+	case ValueType::File: break;
+	case ValueType::Command: keywordID = rhs.keywordID; break;
+	case ValueType::DirectoryEntry: directoryEntryType = rhs.directoryEntryType; break;
+	default: break;
+	}
+
+	rhs.clear();
+
+	for ( auto &entry : map )
+		entry.second.update_parent( this );
+}
+
 Value & Value::operator = ( const Value &rhs )
 {
 	Value &l = deref();
@@ -221,6 +252,50 @@ Value & Value::operator = ( const Value &rhs )
 	l.arr = r.arr;
 	l.map = r.map;
 	l.returnUse = r.returnUse;
+
+	for ( auto &entry : l.map )
+		entry.second.update_parent( &l );
+
+	return *this;
+}
+
+Value & Value::operator = ( Value &&rhs ) noexcept
+{
+	if ( this == &rhs )
+		return *this;
+
+	if ( rhs.type == ValueType::Reference )
+		return *this = static_cast<const Value &>( rhs );
+
+	Value &l = deref();
+	if ( &l == &rhs )
+		return *this;
+
+	l.type = rhs.type;
+
+	switch ( l.type )
+	{
+	case ValueType::TokenID: l.tokenID = rhs.tokenID; break;
+	case ValueType::KeywordID: l.keywordID = rhs.keywordID; break;
+	case ValueType::NumberI32: l.valueI32 = rhs.valueI32; break;
+	case ValueType::NumberI64: l.valueI64 = rhs.valueI64; break;
+	case ValueType::NumberF64: l.valueF64 = rhs.valueF64; break;
+	case ValueType::Node: l.valueNode = rhs.valueNode; break;
+	case ValueType::InbuiltFunc: l.valueInbuiltFunc = rhs.valueInbuiltFunc; break;
+	case ValueType::Reference: l.valueRef = rhs.valueRef; break;
+	case ValueType::File: break;
+	case ValueType::Command: l.keywordID = rhs.keywordID; break;
+	case ValueType::DirectoryEntry: l.directoryEntryType = rhs.directoryEntryType; break;
+	default: break;
+	}
+
+	l.file = std::move( rhs.file );
+	l.valueString = std::move( rhs.valueString );
+	l.arr = std::move( rhs.arr );
+	l.map = std::move( rhs.map );
+	l.returnUse = rhs.returnUse;
+
+	rhs.clear();
 
 	for ( auto &entry : l.map )
 		entry.second.update_parent( &l );
@@ -689,6 +764,25 @@ bool operator <= ( const Value &lhs, const Value &rhs )
 bool operator >= ( const Value &lhs, const Value &rhs )
 {
 	return apply_relational( lhs.deref(), rhs.deref(), []( auto a, auto b ) { return a >= b; }, ">=" );
+}
+
+Value operator - ( const Value &value )
+{
+	const Value &r = value.deref();
+
+	switch ( r.type )
+	{
+	case ValueType::NumberI32:
+		return static_cast<i32>( -r.valueI32 );
+	case ValueType::NumberI64:
+		return -r.valueI64;
+	case ValueType::NumberF64:
+		return -r.valueF64;
+	default:
+		break;
+	}
+
+	value_fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, "Unhandled unary '-' value type( {} )", r.type );
 }
 
 Value operator - ( const Value &lhs, const Value &rhs )

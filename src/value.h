@@ -10,6 +10,7 @@
 #include <fstream>
 #include <memory>
 #include <type_traits>
+#include <utility>
 
 #include "types.h"
 #include "console.h"
@@ -108,7 +109,7 @@ struct Value
 		TokenID tokenID;
 		KeywordID keywordID;
 		i32 valueI32;
-		i64 valueI64;
+		i64 valueI64 = 0;
 		f64 valueF64;
 		Node *valueNode;
 		Value *valueRef;
@@ -234,7 +235,10 @@ struct Value
 		map[ "name"_k ] = name;
 	}
 
+	Value( const Value &rhs ) = default;
+	Value( Value &&rhs ) noexcept;
 	Value & operator = ( const Value &rhs );
+	Value & operator = ( Value &&rhs ) noexcept;
 	[[nodiscard]] Value operator [] ( i64 index );
 
 	void update_parent( Value *parent );
@@ -281,6 +285,7 @@ struct Value
 [[nodiscard]] bool operator <= ( const Value &lhs, const Value &rhs );
 [[nodiscard]] bool operator >= ( const Value &lhs, const Value &rhs );
 
+[[nodiscard]] Value operator - ( const Value &value );
 [[nodiscard]] Value operator - ( const Value &lhs, const Value &rhs );
 Value & operator -= ( Value &lhs, const Value &rhs );
 [[nodiscard]] Value operator + ( const Value &lhs, const Value &rhs );

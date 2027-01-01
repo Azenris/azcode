@@ -72,6 +72,10 @@ constexpr NodeType NodeTypes[] =
 		.name = "Operation",
 	},
 	{
+		.id = NodeID::UnaryOperation,
+		.name = "UnaryOperation",
+	},
+	{
 		.id = NodeID::AssignmentOp,
 		.name = "AssignmentOp",
 	},

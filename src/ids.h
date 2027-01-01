@@ -87,6 +87,7 @@ enum class NodeID
 	ArrayAccess,
 	Assignment,
 	Operation,
+	UnaryOperation,
 	AssignmentOp,
 	DeclFunc,
 	FunctionArgs,

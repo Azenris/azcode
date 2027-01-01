@@ -141,6 +141,7 @@ To clean build output, use `clean.sh` or `clean.bat`.
   are dynamically typed.
 - Arithmetic and bitwise operators:
   `+`, `-`, `*`, `/`, `%`, `&`, `|`, `^`.
+  Unary `-` and `+` are also supported (for example `-5` or `-value`).
 - Comparison operators:
   `==`, `!=`, `<`, `<=`, `>`, `>=`.
 - Compound assignments:

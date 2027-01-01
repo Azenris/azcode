@@ -34,14 +34,31 @@ assert 4 != 5
 big = 5000000000
 assert big + 1 == 5000000001
 assert big * 2 == 10000000000
-assert big - 5000000001 == 0 - 1
-negative = 0 - 42
-assert negative == 0 - 42
+assert big - 5000000001 == -1
+negative = -42
+assert negative == -42
 assert negative < 0
-assert negative * 2 == 0 - 84
-assert ( 0 - 17 ) / 5 == 0 - 3
-assert ( 0 - 17 ) % 5 == 0 - 2
+assert negative * 2 == -84
+assert ( -17 ) / 5 == -3
+assert ( -17 ) % 5 == -2
 assert negative + 42 == 0
+
+// Unary negation and positive literals.
+assert -5 < 0
+assert -5 + 2 == -3
+assert 2 * -5 == -10
+assert -2 * 5 == -10
+assert -( 2 + 3 ) == -5
+assert -0.5 < 0
+assert -0.5 + 1 == 0.5
+negativeValue = 5
+assert -negativeValue == -5
+assert --5 == 5
+assert 1 - -2 == 3
+assert -5 / 2 == -2
+assert -5 % 2 == -1
+assert +5 == 5
+assert +negativeValue == 5
 
 // Hexadecimal and binary integer literals.
 assert 0x0 == 0

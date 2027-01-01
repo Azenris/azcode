@@ -599,6 +599,16 @@ Value Interpreter::run( Node *node )
 		}
 		break;
 
+	case NodeID::UnaryOperation:
+		switch ( node->token->id )
+		{
+		case TokenID::Minus: return -run( node->left );
+		case TokenID::Plus: return run( node->left );
+		default:
+			fatal( RESULT_CODE_VALUE_UNDEFINED_ARITHMETIC, node, "Unexpected operation \"{}\"", *node->token );
+		}
+		break;
+
 	case NodeID::AssignmentOp:
 		switch ( node->token->id )
 		{
